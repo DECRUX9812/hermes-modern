@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Strict zero-personal-data guard over every tracked file in the repo.
+# Strict zero-personal-data guard over the authored product trees in this repo.
+# The pinned `backend/` input is excluded: its upstream tests and documentation
+# legitimately use illustrative `/home/<user>` paths, while this guard exists to
+# keep machine-specific paths out of the product surface we author here.
 #
 # The forbidden identifiers are machine- and owner-specific, so they are NOT
 # listed here: they live in a gitignored pattern file (one `REGEX[=>REPLACEMENT]`
@@ -30,7 +33,7 @@ scan_rule() {
   shift
   local hits hit file rest lineno content residue
   hits=$(git ls-files -z \
-    | grep -zvE '(^|/)\.oc/|(^|/)node_modules/|(^|/)dist-webapp/|(^|/)FORK_SOURCE$' \
+    | grep -zvE '^backend/|(^|/)\.oc/|(^|/)node_modules/|(^|/)dist-webapp/|(^|/)FORK_SOURCE$' \
     | xargs -0 -r grep -InH "$@" -e "$pattern" -- || true)
   while IFS= read -r hit; do
     [[ -z "$hit" ]] && continue

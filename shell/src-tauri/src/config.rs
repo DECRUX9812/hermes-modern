@@ -237,7 +237,7 @@ mod tests {
             source_label(&Source::CliArg),
             source_label(&Source::EnvUrl),
             source_label(&Source::EnvCmd),
-            source_label(&Source::ConfigFile(PathBuf::from("/home/demo/config.toml"))),
+            source_label(&Source::ConfigFile(PathBuf::from("/demo/config.toml"))),
             source_label(&Source::Bundled),
             source_label(&Source::DefaultOnPath(PathBuf::from("/usr/bin/hermes"))),
         ];
