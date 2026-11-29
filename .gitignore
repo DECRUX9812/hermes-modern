@@ -1,0 +1,32 @@
+# Local tool/session state
+.oc/
+.task/
+.hermes/
+devloop/
+.personal-data-patterns
+
+# Dependency and interpreter artifacts
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+*.whl
+
+# Secrets
+.env
+
+# Root/package build outputs
+/dist/
+/build/
+packages/hermes_plus/src/hermes_plus/ui_dist/
+packages/ui/dist-webapp/
+
+# Nested component build outputs (their local .gitignore files remain authoritative)
+/shell/target/
+/shell/src-tauri/payload/
+/shell/dist-release/
+/backend/venv/
+/backend/.venv/
+/backend/node_modules/
