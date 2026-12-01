@@ -72,15 +72,14 @@ const normalizeSkin = (name: string | null): string =>
   name && resolveTheme(name) && !RETIRED_SKINS.has(name) ? name : DEFAULT_SKIN_NAME
 
 /**
- * A stored mode, or `system` when there isn't one.
- *
- * A fresh profile follows the OS. Defaulting to `light` meant someone whose
- * desktop is dark got a white window on first launch and had to go find the
- * setting — and with per-appearance translucency it also handed them light's
- * much heavier tint, tuned for a bright desktop they don't have.
+ * A stored mode, or the pro-workspace dark default when there isn't one.
+ * `system` remains an explicit choice; the product default is dark because the
+ * desktop shell is a dense multi-pane workspace rather than a consumer page.
  */
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark'
+
 const normalizeMode = (value: string | null): ThemeMode =>
-  value === 'light' || value === 'dark' || value === 'system' ? value : 'system'
+  value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULT_THEME_MODE
 
 // ─── Per-profile appearance persistence ─────────────────────────────────────
 // Skin and mode are each stored per profile. "default" isn't a real profile —
@@ -645,9 +644,9 @@ const SKIN_LIST = BUILTIN_THEME_LIST.map(({ name, label, description }) => ({ na
 const ThemeContext = createContext<ThemeContextValue>({
   theme: fallbackTheme(),
   themeName: DEFAULT_SKIN_NAME,
-  mode: 'light',
-  resolvedMode: 'light',
-  renderedMode: 'light',
+  mode: DEFAULT_THEME_MODE,
+  resolvedMode: DEFAULT_THEME_MODE,
+  renderedMode: DEFAULT_THEME_MODE,
   availableThemes: SKIN_LIST,
   setTheme: () => {},
   setMode: () => {},
@@ -690,7 +689,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   )
 
   const [mode, setModeState] = useState<ThemeMode>(() =>
-    typeof window === 'undefined' ? 'system' : modePref.resolve(BOOT_PROFILE_KEY)
+    typeof window === 'undefined' ? DEFAULT_THEME_MODE : modePref.resolve(BOOT_PROFILE_KEY)
   )
 
   // Follow profile switches: paint the profile's assigned skin + mode and
