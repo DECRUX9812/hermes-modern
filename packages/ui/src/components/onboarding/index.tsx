@@ -416,7 +416,7 @@ export function DesktopOnboardingOverlay({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-(--ui-chat-surface-background) p-6 transition-opacity duration-[520ms] ease-out',
+        'fixed inset-0 z-(--z-onboarding) flex items-center justify-center overflow-hidden bg-(--ui-chat-surface-background) p-6 transition-opacity duration-[520ms] ease-out',
         // On the bare confirm screen, hold the surface (text-out + hold) so the
         // per-element exit plays before it dissolves.
         bare && leaving ? '[transition-delay:660ms]' : '',
@@ -428,11 +428,19 @@ export function DesktopOnboardingOverlay({
       data-glass-opaque=""
     >
       <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(52rem_30rem_at_50%_-8rem,color-mix(in_srgb,var(--theme-primary)_16%,transparent),transparent_72%),radial-gradient(42rem_28rem_at_88%_108%,color-mix(in_srgb,var(--theme-primary)_10%,transparent),transparent_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[linear-gradient(color-mix(in_srgb,var(--ui-text-primary)_5%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--ui-text-primary)_5%,transparent)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(42rem_28rem_at_50%_42%,black,transparent_78%)]"
+      />
+      <div
         className={cn(
-          'relative w-full max-w-[45rem] transition-all duration-500 ease-out',
+          'relative w-full max-w-[36rem] transition-all duration-500 ease-out',
           bare
             ? ''
-            : 'overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous',
+            : 'overflow-hidden rounded-2xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous',
           // Bare confirm screen orchestrates its own per-element exit; the
           // carded states use the simple lift/blur dissolve.
           leaving && !bare
@@ -452,7 +460,7 @@ export function DesktopOnboardingOverlay({
             <Codicon name="close" size="1rem" />
           </Button>
         ) : null}
-        <div className="grid gap-3 p-5">
+        <div className="grid gap-4 p-6">
           {reason ? <ReasonNotice reason={reason} /> : null}
           {ready && showPicker && !freeTierIntro && !onboarding.manual ? <FreeTierSetupNotice ctx={ctx} /> : null}
           {ready ? (
@@ -577,9 +585,12 @@ function Header() {
   const { t } = useI18n()
 
   return (
-    <div className="bg-(--ui-chat-bubble-background) px-5 pt-5 pb-1">
-      <h2 className="text-[0.9375rem] font-semibold tracking-tight">{t.onboarding.headerTitle}</h2>
-      <p className="mt-1 max-w-xl text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">{t.onboarding.headerDesc}</p>
+    <div className="flex items-start gap-3 bg-(--ui-chat-bubble-background) px-6 pt-6 pb-2">
+      <img alt="" className="mt-0.5 size-8 shrink-0 rounded-lg" src={`${import.meta.env.BASE_URL}apple-touch-icon.png`} />
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold tracking-tight">{t.onboarding.headerTitle}</h2>
+        <p className="mt-1.5 max-w-xl text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">{t.onboarding.headerDesc}</p>
+      </div>
     </div>
   )
 }
