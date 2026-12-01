@@ -180,8 +180,16 @@ install_packages() {
   # build. hermes_plus is installed normally; it pulls a starlette < 1 that also
   # satisfies the pin's core fastapi range (the exact starlette==1.3.1 lives only
   # in the pin's [web]/[mcp] extras and conflicts with hermes_plus's < 1).
+  # hermes_plus normally embeds a copy of the UI in its wheel. The payload
+  # already carries the selected renderer in ui_dist and the generated launcher
+  # always points at it, so skip that duplicate embedded copy. This also lets
+  # HERMES_UI_DIST supply a prebuilt renderer on machines without npm.
   log "installing stock Hermes (pinned) and hermes_plus (non-editable)"
-  HERMES_NIX_BUILD=1 with_lock uv pip install --python "$VENV/bin/python" "$PIN" "$PLUS_SRC"
+  with_lock env \
+    HERMES_NIX_BUILD=1 \
+    HERMES_PLUS_SKIP_UI_BUILD=1 \
+    HERMES_PLUS_ALLOW_NO_UI=1 \
+    uv pip install --python "$VENV/bin/python" "$PIN" "$PLUS_SRC"
 }
 
 copy_webapp() {
