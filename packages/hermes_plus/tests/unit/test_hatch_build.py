@@ -119,3 +119,18 @@ def test_existing_ui_dist_is_not_recopied(tmp_path):
     assert build_data["force_include"] == {
         str(ui_dist): "hermes_plus/ui_dist",
     }
+
+
+def test_skip_ui_bundle_ignores_existing_ui_dist(tmp_path, monkeypatch):
+    hook_class = _load_hook_class()
+    root = tmp_path / "hermes_plus"
+    ui_dist = root / "src" / "hermes_plus" / "ui_dist"
+    ui_dist.mkdir(parents=True)
+    (ui_dist / "index.html").write_text("<html>existing</html>")
+    monkeypatch.setenv("HERMES_PLUS_SKIP_UI_BUNDLE", "1")
+
+    hook = _make_hook(hook_class, root)
+    build_data = {}
+    hook.initialize("standard", build_data)
+
+    assert "force_include" not in build_data

@@ -187,8 +187,7 @@ install_packages() {
   log "installing stock Hermes (pinned) and hermes_plus (non-editable)"
   with_lock env \
     HERMES_NIX_BUILD=1 \
-    HERMES_PLUS_SKIP_UI_BUILD=1 \
-    HERMES_PLUS_ALLOW_NO_UI=1 \
+    HERMES_PLUS_SKIP_UI_BUNDLE=1 \
     uv pip install --python "$VENV/bin/python" "$PIN" "$PLUS_SRC"
 }
 
