@@ -120,7 +120,7 @@ function TaskCard({
   return (
     <button
       className={cn(
-        'group flex min-h-32 min-w-0 flex-col gap-1.5 rounded-xl border border-(--ui-stroke-secondary) bg-(--ui-widget-surface-background) p-3 text-left transition-[border-color,box-shadow,transform] duration-200 animate-in fade-in-0 slide-in-from-bottom-1 hover:-translate-y-px hover:border-(--ui-stroke-primary) hover:shadow-md motion-reduce:transform-none motion-reduce:animate-none',
+        'group flex min-h-24 min-w-0 flex-col gap-1.5 rounded-xl border border-(--ui-stroke-secondary) bg-(--ui-widget-surface-background) p-3 text-left transition-[border-color,box-shadow,transform] duration-200 animate-in fade-in-0 slide-in-from-bottom-1 hover:-translate-y-px hover:border-(--ui-stroke-primary) hover:shadow-md motion-reduce:transform-none motion-reduce:animate-none',
         needsYou && 'border-amber-500/40'
       )}
       data-task-card={session.id}
@@ -211,7 +211,12 @@ export function TodayBrief() {
       {brief.tasks.length > 0 && (
         <section className="flex w-full flex-col gap-2" data-slot="recent-tasks">
           <h2 className="m-0 px-0.5 text-left text-[0.8125rem] font-semibold text-foreground">{b.tasks}</h2>
-          <div className="grid w-full gap-2 sm:grid-cols-3">
+          <div
+            className={cn(
+              'grid w-full gap-2',
+              brief.tasks.length === 1 ? 'sm:grid-cols-1' : brief.tasks.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+            )}
+          >
             {brief.tasks.map(session => (
               <TaskCard
                 digest={digestById[session.id]}
