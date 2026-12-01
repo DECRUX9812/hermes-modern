@@ -660,7 +660,8 @@ class _Resume:
         record = _deferred_session_record(
             self.target, cols=self.cols, cwd=cwd, history=history, lease=None, source=source,
             close_on_disconnect=_flag(self.params, "close_on_disconnect"),
-            profile_home=self.profile_home, explicit_cwd=bool(self.profile_resume_cwd), **extra)
+            profile_home=self.profile_home, explicit_cwd=bool(self.profile_resume_cwd),
+            profile_incarnation=self.profile_incarnation, **extra)
         if follows_profile:
             record.update(
                 follow_profile_config=True,
@@ -678,7 +679,7 @@ class _Resume:
         """Register ``record`` live under the resume lock, or reuse a concurrent winner's session; then repair a
         named profile's ROW like the eager build's ``_init_session`` (#87584) — listings and later resumes read it."""
         if (live := _claim_or_reuse_live(sid, self.target, record, None)) is None and self.profile_home and not self.lazy:
-            _hydrate_session_cwd(sid, self.target, self.db, self.profile_home)
+            _hydrate_session_cwd(sid, self.target, self.db, self.profile_home, self.profile_incarnation)
         return None if live is None else _resume_reuse_live(self, *live)
 
     def restore(self):

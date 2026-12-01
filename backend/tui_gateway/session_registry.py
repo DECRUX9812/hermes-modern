@@ -223,7 +223,8 @@ def _start_agent_build(sid: str, session: dict) -> None:
     # A lazy watch session spectating an in-flight child must stay lazy so the subagent live-mirror keeps
     # flowing (it bails once agent is set); incidental RPCs via _sess() would upgrade it mid-stream.
     if session.get("lazy") and _child_run_active(
-            str(session.get("session_key") or ""), session.get("profile_home") or None):
+            str(session.get("session_key") or ""), session.get("profile_home") or None,
+            session.get("profile_incarnation") or None):
         return
     with session.setdefault("agent_build_lock", threading.Lock()):
         if ready.is_set() or session.get("agent_build_started"):
@@ -457,7 +458,7 @@ def _deferred_session_record(
     close_on_disconnect: bool = False, display_history_prefix: list | None = None,
     profile_home: Path | None = None, lazy: bool = False, model_override=None,
     resume_runtime_overrides: dict | None = None, todo_state: dict | None = None,
-    explicit_cwd: bool = False) -> dict:
+    explicit_cwd: bool = False, profile_incarnation: str | None = None) -> dict:
     """A live-session record whose AIAgent is built later (lazy watch / cold resume) — _init_session's shape minus the agent."""
     now = time.time()
     return {
@@ -469,6 +470,7 @@ def _deferred_session_record(
         "inflight_turn": None, "last_active": now, "lazy": lazy, "model_override": model_override,
         "pending_title": None,
         "profile_home": str(profile_home) if profile_home is not None else None,
+        "profile_incarnation": profile_incarnation,
         "resume_runtime_overrides": resume_runtime_overrides, "resume_session_id": session_key,
         "running": False, "session_key": session_key, "show_reasoning": _load_show_reasoning(),
         "slash_worker": None, "source": source, "tool_progress_mode": _load_tool_progress_mode(),
@@ -487,6 +489,17 @@ def _live_profile_matches(session: dict, profile_home) -> bool:
     if profile_home is _ANY_PROFILE:
         return True
     return (session.get("profile_home") or None) == (str(profile_home) if profile_home else None)
+
+
+def _session_profile_identity_matches(session: dict, profile_home, profile_incarnation) -> bool:
+    """True when a live runtime belongs to this profile generation.
+
+    Records minted before incarnation tracking have no generation marker; treat them as
+    compatible rather than orphaning their sessions, exactly like the live-session lookup.
+    """
+    return _live_profile_matches(session, profile_home) and (
+        profile_incarnation is None or session.get("profile_incarnation") in (None, profile_incarnation)
+    )
 
 
 def _claim_or_reuse_live(sid: str, session_key: str, record: dict, lease) -> tuple[str, dict] | None:
@@ -699,9 +712,8 @@ def _find_live_session_by_key(
     # session_key). See #100029.
     for sid, session in list(_sessions.items()):
         if (not session.get("_finalized") and _session_lookup_key(session, fallback=sid) == session_key
-                and _live_profile_matches(session, profile_home)
                 # A runtime from an older generation of a recreated profile is not this profile's session.
-                and (profile_incarnation is None or session.get("profile_incarnation") in (None, profile_incarnation))):
+                and _session_profile_identity_matches(session, profile_home, profile_incarnation)):
             return sid, session
     return None
 
