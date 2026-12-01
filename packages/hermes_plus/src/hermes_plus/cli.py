@@ -761,8 +761,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                 "hint": "Run 'hermes-plus install' to apply migrations.",
             })
 
-    # Check 7: ui_dist/index.html present
-    ui_dir = Path(__file__).resolve().parent / "ui_dist"
+    # Check 7: ui_dist/index.html present. Serve uses HERMES_PLUS_UI_DIR (the
+    # Tauri payload keeps the renderer outside the wheel), so doctor must too.
+    configured_ui_dir = os.environ.get("HERMES_PLUS_UI_DIR")
+    ui_dir = (
+        Path(configured_ui_dir).expanduser()
+        if configured_ui_dir
+        else Path(__file__).resolve().parent / "ui_dist"
+    )
     index_file = ui_dir / "index.html"
     if index_file.exists():
         checks.append({
