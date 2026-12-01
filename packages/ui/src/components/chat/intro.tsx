@@ -16,7 +16,6 @@ import type { SessionInfo } from '@/types/hermes'
 import introCopyJsonl from './intro-copy.jsonl?raw'
 import { RecentProjects } from './recent-projects'
 import { TodayBrief } from './today-brief'
-import { Wordmark } from './wordmark'
 
 type IntroCopy = {
   headline: string
@@ -291,20 +290,27 @@ export function Intro({ composer, personality, seed }: IntroProps) {
           // Soft greets you like a person (Claude / ChatGPT home): the time of
           // day, in the theme's midground, instead of a 36rem brand wordmark.
           <h1
-            className="m-0 mb-2 bg-gradient-to-b from-(--theme-midground) to-[color-mix(in_srgb,var(--theme-midground)_62%,var(--ui-bg-chrome))] bg-clip-text text-[2rem] font-semibold leading-tight tracking-tight text-transparent sm:text-[2.25rem]"
+            className="m-0 mb-2 bg-gradient-to-b from-(--theme-midground) to-[color-mix(in_srgb,var(--theme-midground)_62%,var(--ui-bg-chrome))] bg-clip-text text-[1.625rem] font-semibold leading-tight tracking-tight text-transparent sm:text-[1.875rem]"
             data-slot="intro-greeting"
           >
             {t.todayBrief.greeting[greetingFor(new Date().getHours())]}
           </h1>
         ) : (
-          <Wordmark
-            className="mb-1 bg-gradient-to-b from-(--theme-midground) to-[color-mix(in_srgb,var(--theme-midground)_58%,var(--ui-bg-chrome))] bg-clip-text text-transparent dark:text-transparent"
-            text={WORDMARK}
-            width="min(36rem, 82%)"
-          />
+          // Classic is the workspace look: a quiet product eyebrow, not a
+          // consumer-chat billboard. The localized body below carries the
+          // actual prompt, so this stays language-safe and dense.
+          <div className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-(--ui-text-quaternary)">
+            {WORDMARK}
+          </div>
         )}
 
-        <p className="m-0 text-center text-[0.9375rem] leading-normal tracking-tight text-(--ui-text-secondary)">
+        <p
+          className={`m-0 text-center leading-relaxed tracking-tight ${
+            look === 'soft'
+              ? 'text-[0.875rem] text-(--ui-text-secondary)'
+              : 'max-w-2xl text-[0.9375rem] font-medium text-foreground'
+          }`}
+        >
           {body}
         </p>
       </div>
@@ -315,10 +321,10 @@ export function Intro({ composer, personality, seed }: IntroProps) {
           `[data-slot='aui_intro'] > div` in styles.css pins direct children to
           the composer width, which is what silently flattened the per-element
           `max-w-*` caps the stack used to carry. */}
-      <div className="pointer-events-auto mt-6 flex w-full min-w-0 flex-col items-center">
+      <div className="pointer-events-auto mt-5 flex w-full min-w-0 flex-col items-center">
         {composer}
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
           {introSuggestions({ hasSessions: recentSessions.length > 0, hasWorkspace: Boolean(currentCwd.trim()) }).map(
             suggestion => (
               <Button
