@@ -193,6 +193,19 @@ Outside the container, a plain `cargo build --release` from the repository root 
 [docs/ci.md](docs/ci.md). The CI build matrix and the exact target/bundle matrix are documented
 there too.
 
+## Troubleshooting a clean-checkout build
+
+- **`uv` fails with `Invalid cross-device link (os error 18)` while building a wheel.** The uv
+  cache is split across two filesystems (a separate `~/.cache` mount is the common cause), so its
+  wheel `rename()` crosses devices. Keep the cache on one filesystem and copy rather than hardlink:
+  `UV_CACHE_DIR=/path/on/one/device UV_LINK_MODE=copy scripts/build-python-payload.sh`.
+- **The payload stops working after it is moved.** `hermes-payload/` and `python/` are one unit:
+  `hermes-payload/venv/bin/python` is a relative symlink into `../python/`. Move or copy the whole
+  `HERMES_TAURI_PAYLOAD_DIR`, not the `hermes-payload/` subdirectory alone.
+- **`--skip-build` stops with "no renderer build found".** The renderer is a gitignored artifact.
+  Run `npm install && npm run build:webapp` from the repository root (it writes
+  `packages/ui/dist-webapp`), or point `HERMES_TAURI_RENDERER_SRC` at an existing `dist-webapp`.
+
 ## Test Hermes, proof, and measurement scripts
 
 - `scripts/test-hermes.sh` — starts, checks, and stops a disposable Hermes with neutral demo data,
