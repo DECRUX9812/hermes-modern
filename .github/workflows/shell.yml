@@ -73,6 +73,119 @@ jobs:
           cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets \
             -p hermes-sidecar -p hermes-shell-config -- -D warnings
 
+  payload:
+    name: linux payload archive
+    runs-on: ubuntu-22.04
+    env:
+      HERMES_PAYLOAD_MIN_FREE_GB: "6"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Build the canonical web renderer
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm --prefix packages/ui run build:webapp
+      - name: Build the relocatable Python payload
+        run: shell/scripts/build-python-payload.sh --slim
+      - name: Smoke the payload server
+        run: |
+          set -euo pipefail
+          payload_root="$HOME/.cache/hermes-tauri/payload"
+          payload="$payload_root/hermes-payload"
+          test -x "$payload/bin/hermes-sidecar"
+          test -f "$payload/ui_dist/index.html"
+          test "$(find "$payload_root" -name '*.pyc' -type f | wc -l)" = 0
+
+          home="$RUNNER_TEMP/payload-home"
+          mkdir -p "$home"
+          HERMES_HOME="$home" HERMES_RUNTIME_DIR="$home/runtime" \
+            "$payload/bin/hermes-sidecar" --host 127.0.0.1 --port 19321 --auth none \
+            > "$RUNNER_TEMP/payload-serve.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:19321/healthz > "$RUNNER_TEMP/health.json" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:19321/healthz
+          curl -fsS http://127.0.0.1:19321/ | grep -q '<html'
+          kill "$server_pid"
+          wait "$server_pid" 2>/dev/null || true
+          trap - EXIT
+          test "$(find "$payload_root" -name '*.pyc' -type f | wc -l)" = 0
+      - name: Pack the payload archive
+        run: |
+          set -euo pipefail
+          payload_root="$HOME/.cache/hermes-tauri/payload"
+          pybin="$(ls -d "$payload_root"/python/cpython-*/bin | head -1)"
+          export PATH="$pybin:$PATH"
+          shell/scripts/pack-payload.sh --level 3
+          test -s shell/src-tauri/payload/hermes-payload.tar.zst
+          test -s shell/src-tauri/payload/payload-manifest.json
+      - name: Upload the payload archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: payload-linux-x86_64
+          path: |
+            shell/src-tauri/payload/hermes-payload.tar.zst
+            shell/src-tauri/payload/payload-manifest.json
+          if-no-files-found: error
+          retention-days: 7
+
+  linux-bundle:
+    name: linux bundled desktop build
+    needs: payload
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: shell
+      - name: Install tauri-cli
+        run: |
+          if ! cargo tauri --version >/dev/null 2>&1; then
+            cargo install tauri-cli --version "^2" --locked
+          fi
+          cargo tauri --version
+      - name: Download the payload archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: payload-linux-x86_64
+          path: shell/src-tauri/payload
+      - name: Build the bundled Linux app
+        working-directory: shell/src-tauri
+        run: cargo tauri build --bundles deb,appimage --config tauri.payload.conf.json -- --locked
+      - name: Upload Linux desktop bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bundle-linux-x86_64
+          path: |
+            shell/target/release/bundle/deb/*.deb
+            shell/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
   windows-test:
     name: shell test (windows-latest)
     runs-on: windows-latest

@@ -3,7 +3,9 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-PIN="${HERMES_TAURI_PIN:-$REPO_ROOT/../_hermes-pin}"
+# In the consolidated repository the pinned backend is ../backend. Environment
+# overrides still support the pre-consolidation sibling-checkout layout.
+PIN="${HERMES_TAURI_PIN:-$REPO_ROOT/../backend}"
 DEFAULT_STATE_DIR=/tmp/hermes-tauri-test
 STATE_DIR="${HERMES_TAURI_TEST_DIR:-$DEFAULT_STATE_DIR}"
 # Opt-in: install and enable the neutral demo-settings fixture plugin in the test home. Off by
