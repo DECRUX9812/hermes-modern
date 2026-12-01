@@ -16,7 +16,6 @@ import type { SessionInfo } from '@/types/hermes'
 import introCopyJsonl from './intro-copy.jsonl?raw'
 import { RecentProjects } from './recent-projects'
 import { TodayBrief } from './today-brief'
-import { Wordmark } from './wordmark'
 
 type IntroCopy = {
   headline: string
@@ -297,14 +296,21 @@ export function Intro({ composer, personality, seed }: IntroProps) {
             {t.todayBrief.greeting[greetingFor(new Date().getHours())]}
           </h1>
         ) : (
-          <Wordmark
-            className="mb-1 bg-gradient-to-b from-(--theme-midground) to-[color-mix(in_srgb,var(--theme-midground)_58%,var(--ui-bg-chrome))] bg-clip-text text-transparent dark:text-transparent"
-            text={WORDMARK}
-            width="min(36rem, 82%)"
-          />
+          // Classic is the workspace look: a quiet product eyebrow, not a
+          // consumer-chat billboard. The localized body below carries the
+          // actual prompt, so this stays language-safe and dense.
+          <div className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-(--ui-text-quaternary)">
+            {WORDMARK}
+          </div>
         )}
 
-        <p className="m-0 text-center text-[0.875rem] leading-relaxed tracking-tight text-(--ui-text-secondary)">
+        <p
+          className={`m-0 text-center leading-relaxed tracking-tight ${
+            look === 'soft'
+              ? 'text-[0.875rem] text-(--ui-text-secondary)'
+              : 'max-w-2xl text-[0.9375rem] font-medium text-foreground'
+          }`}
+        >
           {body}
         </p>
       </div>
