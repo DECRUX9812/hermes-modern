@@ -6,7 +6,7 @@
 #   3. installs the bridge plugin + migrations into HERMES_HOME, then runs doctor.
 #
 # POSIX sh, safe to pipe from `curl ... | sh`. Knobs:
-#   HERMES_PLUS_REPO            GitHub repo (default: DECRUX9812/hermes-desktop-plus)
+#   HERMES_PLUS_REPO            GitHub repo (default: DECRUX9812/hermes-modern)
 #   HERMES_PLUS_VERSION         package version (default: 0.2.0; matches pyproject.toml)
 #   HERMES_PLUS_SOURCE          package source for uv/pipx (default: GitHub release wheel URL)
 #   HERMES_PLUS_HERMES_BIN      explicit stock hermes binary (checked first)
@@ -23,7 +23,7 @@ HERMES_KNOWN_GOOD_TAG="v0.22.1"
 HERMES_INSTALLER_URL="https://hermes-agent.nousresearch.com/install.sh"
 
 # Hermes Desktop Plus release location on GitHub.
-HERMES_PLUS_REPO="${HERMES_PLUS_REPO:-DECRUX9812/hermes-desktop-plus}"
+HERMES_PLUS_REPO="${HERMES_PLUS_REPO:-DECRUX9812/hermes-modern}"
 # Package version: must match version in packages/hermes_plus/pyproject.toml and bridge/plugin.yaml.
 HERMES_PLUS_VERSION="${HERMES_PLUS_VERSION:-0.2.0}"
 # Default source: the wheel from the GitHub release.

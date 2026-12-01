@@ -6,7 +6,7 @@ services:
       args:
         # Official Hermes Agent release tag to build on.
         HERMES_TAG: ${HERMES_TAG:-v0.22.1}
-    image: hermes-desktop-plus:latest
+    image: hermes-modern:latest
     container_name: hermes-plus
     ports:
       - "127.0.0.1:9129:9129"

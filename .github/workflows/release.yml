@@ -111,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           owner="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
-          printf 'ref=ghcr.io/%s/hermes-desktop-plus\n' "$owner" >> "$GITHUB_OUTPUT"
+          printf 'ref=ghcr.io/%s/hermes-modern\n' "$owner" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .

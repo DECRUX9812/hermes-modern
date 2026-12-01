@@ -37,10 +37,10 @@ dependencies = [
 test = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [project.urls]
-Homepage = "https://github.com/DECRUX9812/hermes-desktop-plus"
-Repository = "https://github.com/DECRUX9812/hermes-desktop-plus"
-Issues = "https://github.com/DECRUX9812/hermes-desktop-plus/issues"
-Changelog = "https://github.com/DECRUX9812/hermes-desktop-plus/releases"
+Homepage = "https://github.com/DECRUX9812/hermes-modern"
+Repository = "https://github.com/DECRUX9812/hermes-modern"
+Issues = "https://github.com/DECRUX9812/hermes-modern/issues"
+Changelog = "https://github.com/DECRUX9812/hermes-modern/releases"
 
 [project.scripts]
 hermes-plus = "hermes_plus.cli:main"

@@ -146,9 +146,9 @@ def test_cli_update_github_url_construction() -> None:
     """Test that _build_wheel_url constructs correct GitHub release wheel URLs."""
     from hermes_plus.cli import _build_wheel_url
 
-    url = _build_wheel_url("DECRUX9812/hermes-desktop-plus", "v0.1.0", "0.1.0")
+    url = _build_wheel_url("DECRUX9812/hermes-modern", "v0.1.0", "0.1.0")
     expected = (
-        "https://github.com/DECRUX9812/hermes-desktop-plus/releases/download/"
+        "https://github.com/DECRUX9812/hermes-modern/releases/download/"
         "v0.1.0/hermes_plus-0.1.0-py3-none-any.whl"
     )
     assert url == expected
@@ -206,9 +206,9 @@ def test_cli_update_version_derived_from_tag() -> None:
     version = _extract_version_from_tag(tag)
     assert version == "0.2.0", "Version extraction failed"
 
-    url = _build_wheel_url("DECRUX9812/hermes-desktop-plus", tag, version)
+    url = _build_wheel_url("DECRUX9812/hermes-modern", tag, version)
     expected = (
-        "https://github.com/DECRUX9812/hermes-desktop-plus/releases/download/"
+        "https://github.com/DECRUX9812/hermes-modern/releases/download/"
         "v0.2.0/hermes_plus-0.2.0-py3-none-any.whl"
     )
     assert url == expected, f"URL mismatch: expected {expected}, got {url}"
