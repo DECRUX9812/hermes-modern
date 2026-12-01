@@ -489,6 +489,17 @@ def _live_profile_matches(session: dict, profile_home) -> bool:
     return (session.get("profile_home") or None) == (str(profile_home) if profile_home else None)
 
 
+def _session_profile_identity_matches(session: dict, profile_home, profile_incarnation) -> bool:
+    """True when a live runtime belongs to this profile generation.
+
+    Records minted before incarnation tracking have no generation marker; treat them as
+    compatible rather than orphaning their sessions, exactly like the live-session lookup.
+    """
+    return _live_profile_matches(session, profile_home) and (
+        profile_incarnation is None or session.get("profile_incarnation") in (None, profile_incarnation)
+    )
+
+
 def _claim_or_reuse_live(sid: str, session_key: str, record: dict, lease) -> tuple[str, dict] | None:
     """Register ``record`` as the live session for ``session_key`` under the resume lock, or — if a
     concurrent resume already won — release ``lease`` and return the winner for the caller to reuse."""
@@ -699,9 +710,8 @@ def _find_live_session_by_key(
     # session_key). See #100029.
     for sid, session in list(_sessions.items()):
         if (not session.get("_finalized") and _session_lookup_key(session, fallback=sid) == session_key
-                and _live_profile_matches(session, profile_home)
                 # A runtime from an older generation of a recreated profile is not this profile's session.
-                and (profile_incarnation is None or session.get("profile_incarnation") in (None, profile_incarnation))):
+                and _session_profile_identity_matches(session, profile_home, profile_incarnation)):
             return sid, session
     return None
 
