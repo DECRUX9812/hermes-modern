@@ -6,6 +6,14 @@ import { codiconIcon } from '@/components/ui/codicon'
 import { KbdCombo } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { getHermesConfigDefaults, getHermesConfigRecord, saveHermesConfig } from '@/hermes'
+import { ContribBoundary, ContribRender } from '@/contrib/react/boundary'
+import { useContributions } from '@/contrib/react/use-contributions'
+import {
+  SETTINGS_SECTIONS_AREA,
+  settingsSectionGapBefore,
+  settingsSectionIcon,
+  settingsSectionViewOf
+} from '@/contrib/settings-sections'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import {
@@ -61,13 +69,15 @@ import {
   PluginSettingsPane,
   usePluginSettingsRoute
 } from './plugin-settings'
-import { SettingsBreadcrumbContext } from './primitives'
+import { SettingsBreadcrumbContext, SettingsContent } from './primitives'
 import { PROVIDER_VIEWS, ProvidersSettings, type ProviderView } from './providers-settings'
 import { SessionsSettings } from './sessions-settings'
 import { SettingsSubpageHeader } from './subpage-navigation'
 import { resolveSettingsSubpage, settingsSubpageIcon, settingsSubpages } from './subpages'
 import type { SettingsPageProps, SettingsView as SettingsViewId } from './types'
 import { vaultOwnerKey, VaultSettings } from './vault-settings'
+
+import './section-contributions'
 
 const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsViewId),
@@ -104,6 +114,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
   const { t } = useI18n()
   const navigate = useNavigate()
   const { hash, pathname, search } = useLocation()
+  const sectionContributions = useContributions(SETTINGS_SECTIONS_AREA)
 
   // MCP moved out of Settings into Capabilities. Keep old `/settings?tab=mcp`
   // deep links working — `useRouteEnumParam` would silently coerce the unknown
@@ -117,7 +128,28 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
     }
   }, [navigate, search])
 
-  const [activeView] = useRouteEnumParam('tab', SETTINGS_VIEWS, 'config:model' as SettingsViewId)
+  const requestedView = new URLSearchParams(search).get('tab')
+  const settingsViews = useMemo<SettingsViewId[]>(() => {
+    const views: SettingsViewId[] = [...SETTINGS_VIEWS]
+
+    for (const contribution of sectionContributions) {
+      const view = settingsSectionViewOf(contribution) as SettingsViewId
+
+      if (!views.includes(view)) {
+        views.push(view)
+      }
+    }
+
+    // A deep link may resolve before a runtime plugin finishes registering.
+    // Keep any contribution-shaped tab valid so the loader can catch up instead
+    // of the route coercing to Model and losing the destination.
+    if (requestedView?.startsWith('contrib:') && !views.includes(requestedView as SettingsViewId)) {
+      views.push(requestedView as SettingsViewId)
+    }
+
+    return views
+  }, [requestedView, sectionContributions])
+  const [activeView] = useRouteEnumParam('tab', settingsViews, 'config:model' as SettingsViewId)
 
   useEffect(() => recordFeatureUse(settingsArea(activeView)), [activeView])
   const params = new URLSearchParams(search)
@@ -241,181 +273,199 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
     }
   }
 
-  const navGroups: OverlayNavGroup[] = useMemo(
-    () =>
-      (
-        [
-          ...SECTIONS.flatMap(s => {
-            const view = `config:${s.id}` as SettingsViewId
+  const navGroups: OverlayNavGroup[] = useMemo(() => {
+    // Built-in pages still own their navigation metadata here while their
+    // renderers migrate gradually; the rail's ORDER and membership come from
+    // SETTINGS_SECTIONS_AREA. A plugin section therefore slots into the same
+    // list instead of being quarantined below the built-ins.
+    const core = new Map<SettingsViewId, OverlayNavGroup>()
+    const addCore = (group: OverlayNavGroup) => core.set(group.id as SettingsViewId, group)
 
-            const entry = {
-              active: activeView === view,
-              icon: s.icon,
-              id: view,
-              label: t.settings.sections[s.id] ?? s.label,
-              onSelect: () => setActiveView(view)
-            }
+    for (const s of SECTIONS) {
+      const view = `config:${s.id}` as SettingsViewId
 
-            // Credential Vault lives beside the Browser section: it feeds the
-            // browser's model-blind vault fill, so the two are one mental unit.
-            if (s.id === 'browser') {
-              return [
-                entry,
-                {
-                  active: activeView === 'vault',
-                  icon: ShieldLock,
-                  id: 'vault',
-                  label: t.settings.nav.vault,
-                  onSelect: () => setActiveView('vault')
-                }
-              ]
-            }
+      addCore({
+        active: activeView === view,
+        icon: s.icon,
+        id: view,
+        label: t.settings.sections[s.id] ?? s.label,
+        onSelect: () => setActiveView(view)
+      })
 
-            return [entry]
-          }),
-          {
-            active: activeView === 'notifications',
-            icon: Bell,
-            id: 'notifications',
-            label: t.settings.nav.notifications,
-            onSelect: () => setActiveView('notifications')
-          },
-          {
-            active: activeView === 'billing',
-            children: [
+      // Credential Vault lives beside the Browser section: it feeds the
+      // browser's model-blind vault fill, so the two are one mental unit.
+      if (s.id === 'browser') {
+        addCore({
+          active: activeView === 'vault',
+          icon: ShieldLock,
+          id: 'vault',
+          label: t.settings.nav.vault,
+          onSelect: () => setActiveView('vault')
+        })
+      }
+    }
+
+    addCore({
+      active: activeView === 'notifications',
+      icon: Bell,
+      id: 'notifications',
+      label: t.settings.nav.notifications,
+      onSelect: () => setActiveView('notifications')
+    })
+    addCore({
+      active: activeView === 'billing',
+      children: [
+        {
+          active: activeView === 'billing' && (billingView === 'overview' || !canViewPlans),
+          icon: BarChart3,
+          id: 'bview:overview',
+          label: t.settings.subpages.billingOverview,
+          onSelect: () => openSubView('billing', 'bview', 'overview', 'overview')
+        },
+        ...(canViewPlans
+          ? [
               {
-                active: activeView === 'billing' && (billingView === 'overview' || !canViewPlans),
+                active: activeView === 'billing' && billingView === 'plans',
                 icon: BarChart3,
-                id: 'bview:overview',
-                label: t.settings.subpages.billingOverview,
-                onSelect: () => openSubView('billing', 'bview', 'overview', 'overview')
-              },
-              ...(canViewPlans
-                ? [
-                    {
-                      active: activeView === 'billing' && billingView === 'plans',
-                      icon: BarChart3,
-                      id: 'bview:plans',
-                      label: t.settings.subpages.billingPlans,
-                      onSelect: () => openSubView('billing', 'bview', 'plans', 'overview')
-                    }
-                  ]
-                : [])
-            ],
-            icon: BarChart3,
-            id: 'billing',
-            label: t.settings.nav.billing,
-            onSelect: () => setActiveView('billing')
-          },
-          {
-            active: activeView === 'providers',
-            children: [
-              {
-                active: activeView === 'providers' && providerView === 'accounts',
-                icon: codiconIcon('account'),
-                id: 'pview:accounts',
-                label: t.settings.nav.providerAccounts,
-                onSelect: () => openProviderView('accounts')
-              },
-              {
-                active: activeView === 'providers' && providerView === 'keys',
-                icon: KeyRound,
-                id: 'pview:keys',
-                label: t.settings.nav.providerApiKeys,
-                onSelect: () => openProviderView('keys')
-              },
-              {
-                active: activeView === 'providers' && providerView === 'custom-endpoints',
-                icon: Globe,
-                id: 'pview:custom-endpoints',
-                label: t.settings.nav.providerCustomEndpoints,
-                onSelect: () => openProviderView('custom-endpoints')
-              },
-              // Local models ships behind the --local launch flag: no flag, no
-              // nav entry (the pane itself also refuses to render, so a stale
-              // ?pview=local deep link falls back to accounts-shaped emptiness
-              // rather than a hidden feature).
-              ...($localModelsEnabled.get()
-                ? [
-                    {
-                      active: activeView === 'providers' && providerView === 'local',
-                      icon: Cpu,
-                      id: 'pview:local',
-                      label: t.settings.nav.providerLocalModels,
-                      onSelect: () => openProviderView('local')
-                    }
-                  ]
-                : [])
-            ],
-            gapBefore: true,
-            icon: Zap,
-            id: 'providers',
-            label: t.settings.nav.providers,
-            onSelect: () => setActiveView('providers')
-          },
-          {
-            active: activeView === 'gateway',
-            icon: Globe,
-            id: 'gateway',
-            label: t.settings.nav.gateway,
-            onSelect: () => setActiveView('gateway')
-          },
-          {
-            active: activeView === 'keybinds',
-            icon: Keyboard,
-            id: 'keybinds',
-            label: t.settings.nav.keybinds,
-            onSelect: () => setActiveView('keybinds')
-          },
-          {
-            active: activeView === 'keys',
-            children: [
-              {
-                active: activeView === 'keys' && keysView === 'tools',
-                icon: Wrench,
-                id: 'kview:tools',
-                label: t.settings.nav.keysTools,
-                onSelect: () => openKeysView('tools')
-              },
-              {
-                active: activeView === 'keys' && keysView === 'settings',
-                icon: Settings2,
-                id: 'kview:settings',
-                label: t.settings.nav.keysSettings,
-                onSelect: () => openKeysView('settings')
+                id: 'bview:plans',
+                label: t.settings.subpages.billingPlans,
+                onSelect: () => openSubView('billing', 'bview', 'plans', 'overview')
               }
-            ],
-            icon: KeyRound,
-            id: 'keys',
-            label: t.settings.nav.apiKeys,
-            onSelect: () => setActiveView('keys')
-          },
-          {
-            active: activeView === 'sessions',
-            icon: Archive,
-            id: 'sessions',
-            label: t.settings.nav.sessions,
-            onSelect: () => setActiveView('sessions')
-          },
-          {
-            active: activeView === 'plugins',
-            children: pluginSettingsNavChildren(plugins.entries, plugins.target, plugins.open),
-            gapBefore: true,
-            icon: PLUGINS_NAV_ICON,
-            id: 'plugins',
-            label: t.settings.nav.plugins,
-            onSelect: () => plugins.open(null)
-          },
-          {
-            active: activeView === 'about',
-            gapBefore: true,
-            icon: Info,
-            id: 'about',
-            label: t.settings.nav.about,
-            onSelect: () => setActiveView('about')
-          }
-        ] as OverlayNavGroup[]
-      ).map(group => {
+            ]
+          : [])
+      ],
+      icon: BarChart3,
+      id: 'billing',
+      label: t.settings.nav.billing,
+      onSelect: () => setActiveView('billing')
+    })
+    addCore({
+      active: activeView === 'providers',
+      children: [
+        {
+          active: activeView === 'providers' && providerView === 'accounts',
+          icon: codiconIcon('account'),
+          id: 'pview:accounts',
+          label: t.settings.nav.providerAccounts,
+          onSelect: () => openProviderView('accounts')
+        },
+        {
+          active: activeView === 'providers' && providerView === 'keys',
+          icon: KeyRound,
+          id: 'pview:keys',
+          label: t.settings.nav.providerApiKeys,
+          onSelect: () => openProviderView('keys')
+        },
+        {
+          active: activeView === 'providers' && providerView === 'custom-endpoints',
+          icon: Globe,
+          id: 'pview:custom-endpoints',
+          label: t.settings.nav.providerCustomEndpoints,
+          onSelect: () => openProviderView('custom-endpoints')
+        },
+        // Local models ships behind the --local launch flag: no flag, no nav
+        // entry (the pane itself also refuses to render, so a stale ?pview=local
+        // deep link falls back to accounts-shaped emptiness rather than a hidden
+        // feature).
+        ...($localModelsEnabled.get()
+          ? [
+              {
+                active: activeView === 'providers' && providerView === 'local',
+                icon: Cpu,
+                id: 'pview:local',
+                label: t.settings.nav.providerLocalModels,
+                onSelect: () => openProviderView('local')
+              }
+            ]
+          : [])
+      ],
+      gapBefore: true,
+      icon: Zap,
+      id: 'providers',
+      label: t.settings.nav.providers,
+      onSelect: () => setActiveView('providers')
+    })
+    addCore({
+      active: activeView === 'gateway',
+      icon: Globe,
+      id: 'gateway',
+      label: t.settings.nav.gateway,
+      onSelect: () => setActiveView('gateway')
+    })
+    addCore({
+      active: activeView === 'keybinds',
+      icon: Keyboard,
+      id: 'keybinds',
+      label: t.settings.nav.keybinds,
+      onSelect: () => setActiveView('keybinds')
+    })
+    addCore({
+      active: activeView === 'keys',
+      children: [
+        {
+          active: activeView === 'keys' && keysView === 'tools',
+          icon: Wrench,
+          id: 'kview:tools',
+          label: t.settings.nav.keysTools,
+          onSelect: () => openKeysView('tools')
+        },
+        {
+          active: activeView === 'keys' && keysView === 'settings',
+          icon: Settings2,
+          id: 'kview:settings',
+          label: t.settings.nav.keysSettings,
+          onSelect: () => openKeysView('settings')
+        }
+      ],
+      icon: KeyRound,
+      id: 'keys',
+      label: t.settings.nav.apiKeys,
+      onSelect: () => setActiveView('keys')
+    })
+    addCore({
+      active: activeView === 'sessions',
+      icon: Archive,
+      id: 'sessions',
+      label: t.settings.nav.sessions,
+      onSelect: () => setActiveView('sessions')
+    })
+    addCore({
+      active: activeView === 'plugins',
+      children: pluginSettingsNavChildren(plugins.entries, plugins.target, plugins.open),
+      gapBefore: true,
+      icon: PLUGINS_NAV_ICON,
+      id: 'plugins',
+      label: t.settings.nav.plugins,
+      onSelect: () => plugins.open(null)
+    })
+    addCore({
+      active: activeView === 'about',
+      gapBefore: true,
+      icon: Info,
+      id: 'about',
+      label: t.settings.nav.about,
+      onSelect: () => setActiveView('about')
+    })
+
+    return sectionContributions
+      .map(contribution => {
+        const view = settingsSectionViewOf(contribution) as SettingsViewId
+        const coreGroup = core.get(view)
+
+        if (coreGroup) {
+          return { ...coreGroup, gapBefore: settingsSectionGapBefore(contribution) }
+        }
+
+        return {
+          active: activeView === view,
+          gapBefore: settingsSectionGapBefore(contribution),
+          icon: settingsSectionIcon(contribution),
+          id: view,
+          label: contribution.title ?? contribution.id,
+          onSelect: () => setActiveView(view)
+        }
+      })
+      .map(group => {
         const view = group.id as SettingsViewId
         const children = settingsSubpages(view)
 
@@ -431,23 +481,23 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
               }))
             }
           : group
-      }),
-    [
-      activeView,
-      billingView,
-      canViewPlans,
-      keysView,
-      plugins,
-      providerView,
-      subpage,
-      t,
-      setActiveView,
-      openProviderView,
-      openKeysView,
-      openSettingsPage,
-      openSubView
-    ]
-  )
+      })
+  }, [
+    activeView,
+    billingView,
+    canViewPlans,
+    keysView,
+    plugins,
+    providerView,
+    sectionContributions,
+    subpage,
+    t,
+    setActiveView,
+    openProviderView,
+    openKeysView,
+    openSettingsPage,
+    openSubView
+  ])
 
   const activeGroup = navGroups.find(group => group.active)
   const activeChild = activeGroup?.children?.find(child => child.active)
@@ -536,6 +586,9 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
   )
 
   const SubpageView = SUBPAGE_VIEWS[activeView]
+  const activeSectionContribution = activeView.startsWith('contrib:')
+    ? sectionContributions.find(contribution => settingsSectionViewOf(contribution) === activeView)
+    : undefined
 
   const activeSettingsContent = SubpageView ? (
     <SubpageView subpage={subpage} />
@@ -568,6 +621,18 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
       pending={plugins.pending}
       target={plugins.target}
     />
+  ) : activeView.startsWith('contrib:') ? (
+    <SettingsContent>
+      {activeSectionContribution?.render ? (
+        <ContribBoundary id={activeSectionContribution.id}>
+          <ContribRender render={activeSectionContribution.render} />
+        </ContribBoundary>
+      ) : (
+        <p className="pt-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-secondary)" role="status">
+          {t.settings.pluginPages.missing}
+        </p>
+      )}
+    </SettingsContent>
   ) : activeView === 'vault' ? (
     <VaultSettings key={vaultOwnerKey(activeConnectionId, scopeProfile)} subpage={subpage} />
   ) : (

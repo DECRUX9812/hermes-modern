@@ -1168,6 +1168,8 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
     const fieldItems = [
       ...settingsCatalog.subpageEntries,
       ...settingsCatalog.settingEntries,
+      ...settingsCatalog.settingsSectionEntries,
+      ...settingsCatalog.pluginSettingsEntries,
       ...settingsCatalog.configEntries
     ].map(settingsEntryItem)
 
