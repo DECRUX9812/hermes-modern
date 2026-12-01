@@ -1283,7 +1283,10 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             keywords: ['settings', ...(entry.keywords ?? [])],
             label: t.settings.nav[entry.labelKey],
             run: go(settingsTab(entry.tab))
-          }))
+          })),
+          // First-class plugin sections are peers of the built-in rail entries
+          // here too, not only in the root palette.
+          ...settingsCatalog.settingsSectionEntries.map(settingsEntryItem)
         ]
       }
     ]
@@ -1294,6 +1297,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
         items: [
           ...settingsCatalog.subpageEntries,
           ...settingsCatalog.settingEntries,
+          ...settingsCatalog.pluginSettingsEntries,
           ...settingsCatalog.configEntries
         ].map(settingsEntryItem)
       })
