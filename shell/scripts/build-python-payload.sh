@@ -2,14 +2,15 @@
 # Build the relocatable Python payload that lets the Tauri shell ship its own
 # Hermes backend: a python-build-standalone interpreter, a relocatable venv with
 # stock Hermes (the pinned checkout) plus the hermes_plus package installed
-# non-editable, the Desktop webapp renderer, and a small launcher.
+# non-editable, the canonical Desktop Plus webapp renderer, and a small launcher.
 #
-# Idempotent: re-running refreshes the payload in place. Never writes inside the
-# source checkouts. Outcome: $HERMES_TAURI_PAYLOAD_DIR/hermes-payload/.
+# Idempotent: re-running refreshes the payload in place. The renderer must already
+# be built (npm --prefix packages/ui run build:webapp); generated payload files go
+# only under HERMES_TAURI_PAYLOAD_DIR. Outcome: $HERMES_TAURI_PAYLOAD_DIR/hermes-payload/.
 #
 # Usage:
 #   scripts/build-python-payload.sh [--slim] [--force] [--keep-pyc]
-#   HERMES_PIN=<dir> HERMES_PLUS_SRC=<dir> HERMES_TAURI_PAYLOAD_DIR=<dir> ...
+#   HERMES_PIN=<dir> HERMES_PLUS_SRC=<dir> HERMES_UI_DIST=<dir> ...
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -78,9 +79,55 @@ PLUS_SRC="$(find_source HERMES_PLUS_SRC \
   "$REPO_ROOT/../hermes-desktop-plus/packages/hermes_plus")"
 
 [[ -f "$PIN/hermes" ]] || fail "pinned Hermes checkout looks wrong: $PIN"
-[[ -f "$PIN/apps/desktop/dist-webapp/index.html" ]] || \
-  fail "pinned webapp renderer is missing (--skip-build payload expects it): $PIN/apps/desktop/dist-webapp"
 [[ -f "$PLUS_SRC/pyproject.toml" ]] || fail "hermes_plus source looks wrong: $PLUS_SRC"
+
+# Resolve the renderer the payload serves. In the monorepo this is deliberately
+# packages/ui, not the pinned backend's parallel apps/desktop copy. A missing
+# monorepo build is an error rather than a silent fallback to the wrong UI.
+find_ui_repo() {
+  local candidate
+  for candidate in \
+    "$REPO_ROOT/.." \
+    "$REPO_ROOT/../hermes-desktop-plus" \
+    "$REPO_ROOT/../../hermes-desktop-plus"
+  do
+    if [[ -f "$candidate/package.json" && -f "$candidate/packages/ui/package.json" ]]; then
+      printf '%s\n' "$(cd -- "$candidate" && pwd)"
+      return 0
+    fi
+  done
+  return 1
+}
+
+find_webapp_dist() {
+  local override="${HERMES_UI_DIST:-}"
+  local ui_repo dist
+  if [[ -n "$override" ]]; then
+    [[ -f "$override/index.html" ]] || fail "HERMES_UI_DIST=$override has no index.html"
+    printf '%s\n' "$(cd -- "$override" && pwd)"
+    return 0
+  fi
+
+  if ui_repo="$(find_ui_repo)"; then
+    dist="$ui_repo/packages/ui/dist-webapp"
+    if [[ ! -f "$dist/index.html" ]]; then
+      fail "canonical Desktop Plus renderer is missing: $dist/index.html
+build it first with:
+  (cd '$ui_repo' && npm ci --no-audit --no-fund && npm --prefix packages/ui run build:webapp)
+(or set HERMES_UI_DIST to a prebuilt renderer)"
+    fi
+    printf '%s\n' "$dist"
+    return 0
+  fi
+
+  # Legacy fallback for the pre-consolidation sibling layout, where the shell
+  # was driven directly against a prepared fork checkout.
+  dist="$PIN/apps/desktop/dist-webapp"
+  [[ -f "$dist/index.html" ]] || fail "no usable webapp renderer found; set HERMES_UI_DIST"
+  printf '%s\n' "$dist"
+}
+
+WEBAPP_DIST="$(find_webapp_dist)"
 
 command -v uv >/dev/null 2>&1 || fail "uv is required"
 command -v flock >/dev/null 2>&1 || fail "flock is required"
@@ -138,14 +185,12 @@ install_packages() {
 }
 
 copy_webapp() {
-  if [[ -d "$UI_DIST" && "$FORCE" != 1 ]]; then
-    log "webapp renderer already present at $UI_DIST"
-    return 0
-  fi
-  log "copying pinned dist-webapp into the payload (served via --ui-dir)"
+  # Copy every time: the renderer is small compared with the Python payload and
+  # reusing a previously copied tree would silently ship stale UI after a rebuild.
+  log "copying canonical Desktop Plus renderer into the payload (served via --ui-dir)"
   rm -rf -- "$UI_DIST"
   mkdir -p "$UI_DIST"
-  cp -a "$PIN/apps/desktop/dist-webapp/." "$UI_DIST/"
+  cp -a "$WEBAPP_DIST/." "$UI_DIST/"
 }
 
 fix_relocation() {
@@ -299,6 +344,7 @@ OUT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 VENV="$OUT/venv"
 export HERMES_PLUS_HERMES_BIN="${HERMES_PLUS_HERMES_BIN:-$VENV/bin/hermes}"
 export HERMES_PLUS_UI_DIR="${HERMES_PLUS_UI_DIR:-$OUT/ui_dist}"
+export PYTHONDONTWRITEBYTECODE=1
 export PATH="$VENV/bin:$PATH"
 exec "$VENV/bin/python" -m hermes_plus.cli serve "$@"
 SH
