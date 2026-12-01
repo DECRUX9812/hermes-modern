@@ -62,7 +62,8 @@ import { sessionCreateOverrideParams, type SessionCreateOverrides, type SessionS
 import { markSessionCreatedThisRun } from './created-this-run'
 import type { FreshSessionDraftOptions, SessionActionsOptions } from './options'
 import { createGatewaySession } from './session-create-request'
-import { applyRuntimeInfo, upsertOptimisticSession } from './utils'
+import { applyRuntimeInfo } from './runtime-info'
+import { upsertOptimisticSession } from './stored-session-resolution'
 
 // `session.create` params from the current profile + sticky-UI model/effort/fast,
 // ensuring the gateway is on that profile first. Shared by the primary send path

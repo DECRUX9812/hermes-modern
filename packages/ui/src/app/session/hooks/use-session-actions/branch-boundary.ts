@@ -1,4 +1,4 @@
-import type { BranchMessage } from './utils'
+import type { BranchMessage } from './branch-messages'
 
 /**
  * The durable row a message-level branch keeps through: the highest row id the selected bubble

@@ -36,7 +36,8 @@ import { desktopSessionCreateParams } from './create'
 import { markSessionCreatedThisRun } from './created-this-run'
 import type { SessionActionsOptions } from './options'
 import { createGatewaySession } from './session-create-request'
-import { applyRuntimeInfo, upsertOptimisticSession, upsertUnlistedSessionOwner } from './utils'
+import { applyRuntimeInfo } from './runtime-info'
+import { upsertOptimisticSession, upsertUnlistedSessionOwner } from './stored-session-resolution'
 
 export function useTileRoutingActions({ requestGateway, updateSessionState }: SessionActionsOptions) {
   const { t } = useI18n()
