@@ -122,7 +122,7 @@ export const THEME_PRESET_PALETTES = {
       userBubbleBorder: '#30363d'
     }
   },
-  graphite: {
+  'nous-graphite': {
     colors: {
       background: '#f7f7f8',
       foreground: '#24262b',

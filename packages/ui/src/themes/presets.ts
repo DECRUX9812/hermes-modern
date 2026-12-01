@@ -120,10 +120,10 @@ export const githubTheme: DesktopTheme = {
  * low-chroma borders, and enough contrast for long desktop sessions.
  */
 export const graphiteTheme: DesktopTheme = {
-  name: 'graphite',
+  name: 'nous-graphite',
   label: 'Graphite',
   description: 'Neutral workspace chrome with a restrained teal accent',
-  ...THEME_PRESET_PALETTES.graphite,
+  ...THEME_PRESET_PALETTES['nous-graphite'],
   typography: {
     fontSans: `"Inter", ${SYSTEM_SANS}`,
     fontMono: SYSTEM_MONO,
@@ -560,7 +560,7 @@ export const bopsTheme: DesktopTheme = {
 }
 
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
-  graphite: graphiteTheme,
+  'nous-graphite': graphiteTheme,
   nous: nousTheme,
   github: githubTheme,
   catppuccin: catppuccinTheme,
