@@ -46,11 +46,11 @@ export interface ResolvedAccent {
 }
 
 /**
- * Resolve `theme`, a swatch id, `#rrggbb` or `custom:#rrggbb` to what gets painted. Nous blue is the default
- * skin's accent, so it resolves to the theme's own (`null`), the same as `theme`. Unknown input → `undefined`.
+ * Resolve `theme`, a swatch id, `#rrggbb` or `custom:#rrggbb` to what gets painted. `theme` resets to
+ * the active skin's own accent; Nous blue is a real swatch like every other colour. Unknown input → `undefined`.
  */
 export function resolveAccentPick(value: string, dark: boolean): ResolvedAccent | undefined {
-  if (value === 'theme' || value === 'nous') {
+  if (value === 'theme') {
     return { hex: null, id: null }
   }
 
@@ -68,7 +68,7 @@ export function resolveAccentPick(value: string, dark: boolean): ResolvedAccent 
 
   const hex = raw.toLowerCase()
 
-  return hex === NOUS_ACCENT ? { hex: null, id: null } : { hex, id: `${CUSTOM_ACCENT_PREFIX}${hex}` }
+  return hex === NOUS_ACCENT ? { hex, id: 'nous' } : { hex, id: `${CUSTOM_ACCENT_PREFIX}${hex}` }
 }
 
 /** The name a settled card shows for a reported accent id. */
