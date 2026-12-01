@@ -24,8 +24,9 @@ but new product work should happen here.
 3. Prefer the additive sidecar/UI architecture in `packages/hermes_plus` and
    `packages/ui` for new desktop behavior.
 4. Use `shell/` for desktop packaging and process ownership.
-5. Consolidate duplicate UI behavior deliberately; do not assume the fork UI
-   and Desktop Plus UI are interchangeable yet.
+5. Treat `packages/ui` as the canonical desktop renderer. The parallel
+   `backend/apps/desktop` tree is pinned input history, not a second home for
+   new product behavior.
 
 ## Repository layout
 

@@ -1,30 +1,28 @@
-# Modifying Hermes Desktop Plus
+# Modifying Hermes Modern
 
-A short, plain-language guide to changing the web desktop app.
+A short, plain-language guide to changing the desktop product.
 
 ## The big picture
 
-Stock Hermes Agent (from Nous) is installed and updated **as-is**. Hermes Desktop Plus
-is an add-on next to it. It never edits stock files. That way the normal
-updater (`hermes update`, or the update chip in the app) keeps working. After an update the
-add-on is still there, untouched, and `hermes-plus doctor` checks that it still fits.
+This repository is one product with four ownership lanes. Keep behavior in the
+lane that owns it instead of patching across the lanes:
 
-There are three parts to the add-on:
-
-| Part | Where | What it is |
+| Part | Where | What it owns |
 |---|---|---|
-| Web UI | `packages/ui/` | The React app you see in the browser |
-| UI customizations | `packages/ui/overlay/` | Our own changes that survive a UI re-sync |
-| Server ("sidecar") | `packages/hermes_plus/` | `hermes-plus serve`: serves the UI and talks to stock Hermes |
-| Bridge plugin | `packages/hermes_plus/src/hermes_plus/bridge/` | A normal Hermes plugin, installed into `HERMES_HOME/plugins` |
-| Extra plugins/skills | `packages/hermes_plus/src/hermes_plus/extras/` | Optional add-ons, copied into `HERMES_HOME` |
+| Backend input | `backend/` | Pinned Hermes fork and upstream compatibility surface |
+| Web UI | `packages/ui/` | The canonical React renderer you see in browser and desktop shell |
+| Sidecar | `packages/hermes_plus/` | `hermes-plus serve`, bridge adaptation, plus-only RPC/HTTP and storage |
+| Desktop shell | `shell/` | Tauri window/process ownership, payload installation and packaging |
 
-**Rule of thumb:** put new behaviour in a plugin, a skill, or `packages/ui/overlay/`. Do not
-patch stock Hermes. A core patch is lost on the next `hermes update`.
+The sidecar still talks to Hermes through a narrow adapter/bridge boundary.
+That boundary is intentional: it keeps fork compatibility testable and stops
+product behavior from scattering through the backend input.
+
+**Rule of thumb:** put new desktop behaviour in `packages/ui`, the sidecar/plugin boundary in `packages/hermes_plus`, or the pinned backend only when the behavior genuinely belongs upstream of the desktop shell.
 
 ## Changing the UI
 
-1. Edit files under `packages/ui/src/` (or `packages/ui/overlay/` for add-on-only features).
+1. Edit files under `packages/ui/src/` directly; it is the canonical renderer in this monorepo.
 2. Run the checks:
    ```sh
    cd packages/ui
@@ -36,9 +34,9 @@ patch stock Hermes. A core patch is lost on the next `hermes update`.
    npm --prefix packages/ui run build:webapp      # output: packages/ui/dist-webapp
    ```
 
-`packages/ui/src` is periodically refreshed from the desktop app source with
-`scripts/sync-ui-from-fork.sh <repo> <ref>`. The sync replaces `src/`. It keeps `overlay/`,
-the package manifests and `RUNTIME.md`, so your lasting customizations belong in `overlay/`.
+`packages/ui/src` is no longer refreshed from another checkout. The former
+fork-sync overlay has been folded into the source tree, so there is only one
+place to change renderer behavior.
 
 ## Previewing on a test port (never on the live port)
 
