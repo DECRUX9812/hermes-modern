@@ -3,7 +3,16 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-PIN="${HERMES_TAURI_PIN:-$REPO_ROOT/../_hermes-pin}"
+# The monorepo's backend is the pin now; the old sibling checkout stays as a fallback so an
+# existing _hermes-pin workflow keeps working without setting HERMES_TAURI_PIN.
+_default_pin() {
+  if [[ -d "$REPO_ROOT/../backend" ]]; then
+    printf '%s' "$REPO_ROOT/../backend"
+  else
+    printf '%s' "$REPO_ROOT/../_hermes-pin"
+  fi
+}
+PIN="${HERMES_TAURI_PIN:-$(_default_pin)}"
 DEFAULT_STATE_DIR=/tmp/hermes-tauri-test
 STATE_DIR="${HERMES_TAURI_TEST_DIR:-$DEFAULT_STATE_DIR}"
 # Opt-in: install and enable the neutral demo-settings fixture plugin in the test home. Off by
@@ -34,7 +43,11 @@ resolve_state_dir
 require_pin() {
   [[ -d "$PIN" ]] || fail "pinned Hermes checkout not found at $PIN; set HERMES_TAURI_PIN to an absolute path"
   [[ -f "$PIN/hermes" ]] || fail 'pinned Hermes checkout is missing'
-  [[ -f "$PIN/apps/desktop/dist-webapp/index.html" ]] || fail 'pinned webapp build is missing'
+  # The renderer is a gitignored build artifact: accept the monorepo's buildable UI or the
+  # pinned fork's prebuilt copy, and say how to produce one when neither exists.
+  [[ -f "$PIN/apps/desktop/dist-webapp/index.html" ]] || \
+    [[ -f "$REPO_ROOT/../packages/ui/dist-webapp/index.html" ]] || \
+    fail "no webapp renderer build found. Run 'npm install && npm run build:webapp' from the repo root."
 }
 
 resolve_python() {

@@ -8,7 +8,7 @@
 # source checkouts. Outcome: $HERMES_TAURI_PAYLOAD_DIR/hermes-payload/.
 #
 # Usage:
-#   scripts/build-python-payload.sh [--slim] [--force] [--keep-pyc]
+#   scripts/build-python-payload.sh [--slim] [--force] [--keep-pyc] [--skip-build]
 #   HERMES_PIN=<dir> HERMES_PLUS_SRC=<dir> HERMES_TAURI_PAYLOAD_DIR=<dir> ...
 set -Eeuo pipefail
 
@@ -26,6 +26,11 @@ MIN_FREE_GB="${HERMES_PAYLOAD_MIN_FREE_GB:-30}"
 
 SLIM=0
 FORCE=0
+# The renderer is a build artifact and is gitignored, so a clean clone has none. Build it by
+# default; --skip-build keeps the old "use an existing build" behaviour for CI that already
+# produced one.
+SKIP_BUILD=0
+RENDERER_SRC="${HERMES_TAURI_RENDERER_SRC:-}"
 
 # Never let a build step drop bytecode caches carrying this machine's paths.
 export PYTHONDONTWRITEBYTECODE=1
@@ -42,6 +47,7 @@ while [[ $# -gt 0 ]]; do
     --slim) SLIM=1; shift ;;
     --force) FORCE=1; shift ;;
     --keep-pyc) HERMES_PAYLOAD_KEEP_PYC=1; shift ;;
+    --skip-build) SKIP_BUILD=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) fail "unknown argument: $1" ;;
   esac
@@ -78,9 +84,45 @@ PLUS_SRC="$(find_source HERMES_PLUS_SRC \
   "$REPO_ROOT/../hermes-desktop-plus/packages/hermes_plus")"
 
 [[ -f "$PIN/hermes" ]] || fail "pinned Hermes checkout looks wrong: $PIN"
-[[ -f "$PIN/apps/desktop/dist-webapp/index.html" ]] || \
-  fail "pinned webapp renderer is missing (--skip-build payload expects it): $PIN/apps/desktop/dist-webapp"
 [[ -f "$PLUS_SRC/pyproject.toml" ]] || fail "hermes_plus source looks wrong: $PLUS_SRC"
+
+# --- the Desktop renderer ----------------------------------------------------
+# `dist-webapp` is a build artifact and is gitignored, so a clean clone does not have one. The
+# payload used to require the pinned fork's copy and fail before doing anything else; it now
+# builds the monorepo renderer when there is none, and only insists on a prebuilt one under
+# --skip-build. One resolver, so the copy step can never read a different directory than the
+# one that was checked.
+resolve_renderer() {
+  if [[ -n "$RENDERER_SRC" ]]; then
+    [[ -f "$RENDERER_SRC/index.html" ]] || \
+      fail "HERMES_TAURI_RENDERER_SRC has no index.html: $RENDERER_SRC"
+    return 0
+  fi
+  local candidate
+  for candidate in "$REPO_ROOT/../packages/ui/dist-webapp" "$PIN/apps/desktop/dist-webapp"; do
+    if [[ -f "$candidate/index.html" ]]; then
+      RENDERER_SRC="$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+build_renderer() {
+  [[ -f "$REPO_ROOT/../packages/ui/package.json" ]] || return 1
+  command -v npm >/dev/null 2>&1 || return 1
+  log "building the Desktop renderer (packages/ui -> dist-webapp)"
+  ( cd -- "$REPO_ROOT/.." && npm run build:webapp ) || return 1
+}
+
+if ! resolve_renderer; then
+  if [[ "$SKIP_BUILD" == 1 ]]; then
+    fail "--skip-build: no renderer build found. Run 'npm run build:webapp' first (npm install if needed), or set HERMES_TAURI_RENDERER_SRC to a dist-webapp directory."
+  fi
+  build_renderer || fail "could not build the Desktop renderer. From the repo root run 'npm install && npm run build:webapp', then re-run this script, or pass --skip-build with HERMES_TAURI_RENDERER_SRC set."
+  resolve_renderer || fail "the renderer build did not produce packages/ui/dist-webapp/index.html"
+fi
+log "renderer: $RENDERER_SRC"
 
 command -v uv >/dev/null 2>&1 || fail "uv is required"
 command -v flock >/dev/null 2>&1 || fail "flock is required"
@@ -142,10 +184,10 @@ copy_webapp() {
     log "webapp renderer already present at $UI_DIST"
     return 0
   fi
-  log "copying pinned dist-webapp into the payload (served via --ui-dir)"
+  log "copying $RENDERER_SRC into the payload (served via --ui-dir)"
   rm -rf -- "$UI_DIST"
   mkdir -p "$UI_DIST"
-  cp -a "$PIN/apps/desktop/dist-webapp/." "$UI_DIST/"
+  cp -a "$RENDERER_SRC/." "$UI_DIST/"
 }
 
 fix_relocation() {
