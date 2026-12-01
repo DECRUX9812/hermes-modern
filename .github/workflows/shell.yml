@@ -77,7 +77,6 @@ jobs:
     name: linux payload archive
     runs-on: ubuntu-22.04
     env:
-      HERMES_TAURI_PAYLOAD_DIR: ${{ runner.temp }}/hermes-payload
       HERMES_PAYLOAD_MIN_FREE_GB: "6"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -96,10 +95,11 @@ jobs:
       - name: Smoke the payload server
         run: |
           set -euo pipefail
-          payload="$HERMES_TAURI_PAYLOAD_DIR/hermes-payload"
+          payload_root="$HOME/.cache/hermes-tauri/payload"
+          payload="$payload_root/hermes-payload"
           test -x "$payload/bin/hermes-sidecar"
           test -f "$payload/ui_dist/index.html"
-          test "$(find "$HERMES_TAURI_PAYLOAD_DIR" -name '*.pyc' -type f | wc -l)" = 0
+          test "$(find "$payload_root" -name '*.pyc' -type f | wc -l)" = 0
 
           home="$RUNNER_TEMP/payload-home"
           mkdir -p "$home"
@@ -119,11 +119,12 @@ jobs:
           kill "$server_pid"
           wait "$server_pid" 2>/dev/null || true
           trap - EXIT
-          test "$(find "$HERMES_TAURI_PAYLOAD_DIR" -name '*.pyc' -type f | wc -l)" = 0
+          test "$(find "$payload_root" -name '*.pyc' -type f | wc -l)" = 0
       - name: Pack the payload archive
         run: |
           set -euo pipefail
-          pybin="$(ls -d "$HERMES_TAURI_PAYLOAD_DIR"/python/cpython-*/bin | head -1)"
+          payload_root="$HOME/.cache/hermes-tauri/payload"
+          pybin="$(ls -d "$payload_root"/python/cpython-*/bin | head -1)"
           export PATH="$pybin:$PATH"
           shell/scripts/pack-payload.sh --level 3
           test -s shell/src-tauri/payload/hermes-payload.tar.zst
