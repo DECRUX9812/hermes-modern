@@ -84,7 +84,11 @@ export function useSettingsSearchCatalog(enabled: boolean) {
   const desktopPluginRecords = useStore($pluginRecords)
   const agentPlugins = useStore($agentPlugins)
   const sectionContributions = useContributions(SETTINGS_SECTIONS_AREA)
-  const pluginSettingsPages = usePluginSettingsEntries(enabled && gatewayState === 'open')
+  // Reuse the Settings-profile inventory when it is already resident, but do
+  // not replace the shared agent-plugin list from the palette: Capabilities may
+  // be showing the launch profile underneath. Settings itself still performs
+  // the scoped load when its Plugins page is open.
+  const pluginSettingsPages = usePluginSettingsEntries(enabled && gatewayState === 'open', false)
 
   useEffect(() => {
     if (enabled && gatewayState === 'open') {

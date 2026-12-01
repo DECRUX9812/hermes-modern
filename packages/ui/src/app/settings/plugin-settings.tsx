@@ -166,7 +166,7 @@ export function usePluginSettingsRoute(active: boolean) {
 /** Every plugin settings page, live: Desktop plugins' registered pages plus an
  *  automatic page for each agent plugin that declares a `config_schema`
  *  (scoped to the Settings profile selector). */
-export function usePluginSettingsEntries(enabled = true): PluginSettingsEntry[] {
+export function usePluginSettingsEntries(enabled = true, loadInventory = true): PluginSettingsEntry[] {
   const { t } = useI18n()
   const { requestGateway } = useGatewayRequest()
   const contributions = useContributions(SETTINGS_PLUGINS_AREA)
@@ -176,18 +176,18 @@ export function usePluginSettingsEntries(enabled = true): PluginSettingsEntry[] 
 
   // Cheap backend disk scan; the same loader Capabilities ▸ Plugins uses.
   useEffect(() => {
-    if (enabled) {
+    if (enabled && loadInventory) {
       void loadAgentPlugins(requestGateway, owner)
     }
-  }, [enabled, requestGateway, owner])
+  }, [enabled, loadInventory, requestGateway, owner])
 
   // The list is shared: if another surface replaced it with a different
   // profile's rows, fetch this scope's again rather than show none.
   useEffect(() => {
-    if (enabled && status === 'ready' && !owned) {
+    if (enabled && loadInventory && status === 'ready' && !owned) {
       void loadAgentPlugins(requestGateway, owner)
     }
-  }, [enabled, owned, owner, requestGateway, status])
+  }, [enabled, loadInventory, owned, owner, requestGateway, status])
 
   const configTitle = t.settings.pluginPages.agentSettings
 
