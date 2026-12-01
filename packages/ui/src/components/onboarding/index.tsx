@@ -440,7 +440,7 @@ export function DesktopOnboardingOverlay({
           'relative w-full max-w-[36rem] transition-all duration-500 ease-out',
           bare
             ? ''
-            : 'overflow-hidden rounded-2xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous',
+            : 'max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-2xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous',
           // Bare confirm screen orchestrates its own per-element exit; the
           // carded states use the simple lift/blur dissolve.
           leaving && !bare
