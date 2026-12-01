@@ -4,6 +4,14 @@ import { useCallback, useEffect } from 'react'
 
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { $pluginRecords } from '@/contrib/plugins-store'
+import { useContributions } from '@/contrib/react/use-contributions'
+import {
+  cachedCodiconIcon,
+  SETTINGS_SECTIONS_AREA,
+  settingsSectionIcon,
+  settingsSectionViewOf
+} from '@/contrib/settings-sections'
+import { pluginSettingsRouteOf, type PluginSettingsRoute } from '@/contrib/settings-pages'
 import { getEnvVars, getHermesConfigSchema } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { type IconComponent, Monitor, Package, Settings2, Wrench } from '@/lib/icons'
@@ -14,6 +22,7 @@ import { useHermesConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
 
 import { SECTIONS } from './constants'
+import { usePluginSettingsEntries } from './plugin-settings'
 import { OTHER_SUBPAGES } from './other-subpages'
 import { settingSearchTargets } from './settings-manifest'
 import { buildConfigSearchEntries, buildCredentialSearchEntries, type SettingsSearchEntry } from './settings-search'
@@ -74,6 +83,12 @@ export function useSettingsSearchCatalog(enabled: boolean) {
   const gatewayState = useStore($gatewayState)
   const desktopPluginRecords = useStore($pluginRecords)
   const agentPlugins = useStore($agentPlugins)
+  const sectionContributions = useContributions(SETTINGS_SECTIONS_AREA)
+  // Reuse the Settings-profile inventory when it is already resident, but do
+  // not replace the shared agent-plugin list from the palette: Capabilities may
+  // be showing the launch profile underneath. Settings itself still performs
+  // the scoped load when its Plugins page is open.
+  const pluginSettingsPages = usePluginSettingsEntries(enabled && gatewayState === 'open', false)
 
   useEffect(() => {
     if (enabled && gatewayState === 'open') {
@@ -103,6 +118,49 @@ export function useSettingsSearchCatalog(enabled: boolean) {
       plugin: row.key ?? row.name
     }))
   ]
+
+  const pluginRouteTarget = (route: PluginSettingsRoute): Pick<SettingsSearchEntry['target'], 'agent' | 'plugin' | 'ppage'> =>
+    'agent' in route ? { agent: route.agent } : { plugin: route.plugin, ppage: route.page }
+
+  // First-class settings sections contributed by plugins. These are actual
+  // settings destinations, unlike the installed-plugin management rows below.
+  const settingsSectionEntries: SettingsSearchEntry[] = sectionContributions
+    .filter(contribution => (contribution.source ?? 'core') !== 'core')
+    .map(contribution => ({
+      context: t.commandCenter.settings,
+      icon: settingsSectionIcon(contribution),
+      id: `settings-section:${contribution.id}`,
+      keywords: ['settings', 'section', contribution.id, contribution.title ?? ''],
+      label: contribution.title ?? contribution.id,
+      target: { view: settingsSectionViewOf(contribution) as SettingsView }
+    }))
+
+  // Plugin preference pages (desktop `registerSettingsPage` plus agent schema
+  // forms) deep-link into Settings ▸ Plugins rather than bouncing the user out
+  // to Capabilities when what they asked for was configuration.
+  const pluginSettingsEntries: SettingsSearchEntry[] = pluginSettingsPages.flatMap(entry => {
+    const icon = cachedCodiconIcon(entry.icon ?? 'plug')
+    const base: SettingsSearchEntry = {
+      context: t.settings.nav.plugins,
+      icon,
+      id: `plugin-settings:${entry.uid}`,
+      keywords: ['plugin', 'settings', entry.key, entry.pluginId ?? '', entry.title],
+      label: entry.title,
+      target: { view: 'plugins', ...pluginRouteTarget(pluginSettingsRouteOf(entry)) }
+    }
+
+    return [
+      base,
+      ...entry.children.map(child => ({
+        context: `${t.settings.nav.plugins} › ${entry.title}`,
+        icon,
+        id: `plugin-settings:${entry.uid}:${child.agentKey ?? child.id}`,
+        keywords: ['plugin', 'settings', entry.key, entry.pluginId ?? '', entry.title, child.title],
+        label: child.title,
+        target: { view: 'plugins' as const, ...pluginRouteTarget(pluginSettingsRouteOf(entry, child)) }
+      }))
+    ]
+  })
 
   // Never expose stale profile-scoped targets while a catalog is refreshing.
   // Field/key results wait for the current profile's data rather than briefly
@@ -182,6 +240,8 @@ export function useSettingsSearchCatalog(enabled: boolean) {
   return {
     subpageEntries,
     settingEntries,
+    settingsSectionEntries,
+    pluginSettingsEntries,
     configEntries,
     credentialEntries,
     pluginEntries

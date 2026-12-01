@@ -137,6 +137,20 @@ describe('Settings ▸ Plugins', () => {
     )
   })
 
+
+  it('can read resident rows without replacing the shared plugin inventory', async () => {
+    function PassiveHarness() {
+      usePluginSettingsEntries(true, false)
+
+      return null
+    }
+
+    render(<PassiveHarness />)
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(requestGateway).not.toHaveBeenCalled()
+  })
+
   it('drops a disabled plugin’s page from the list', async () => {
     const ctx = createPluginContext('weather', dispose => disposers.push(dispose))
 

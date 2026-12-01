@@ -7,7 +7,8 @@ import {
   buildConfigSearchEntries,
   buildCredentialSearchEntries,
   credentialSettingsView,
-  filterSettingsSearchEntries
+  filterSettingsSearchEntries,
+  settingsSearchTargetQuery
 } from './settings-search'
 import { envVar } from './test-utils'
 
@@ -94,6 +95,15 @@ describe('settings search index', () => {
     expect(credentialSettingsView(envVar('messaging'))).toBe('settings')
     expect(credentialSettingsView(envVar('messaging', { channel_managed: true }))).toBeNull()
     expect(credentialSettingsView(envVar('provider'))).toBeNull()
+  })
+
+
+  it('serializes plugin settings destinations without losing their page identity', () => {
+    expect(settingsSearchTargetQuery({ plugin: 'kanban:main', ppage: 'board', view: 'plugins' })).toBe(
+      'tab=plugins&plugin=kanban%3Amain&ppage=board'
+    )
+    expect(settingsSearchTargetQuery({ agent: 'weather', view: 'plugins' })).toBe('tab=plugins&agent=weather')
+    expect(settingsSearchTargetQuery({ view: 'contrib:kanban:board' })).toBe('tab=contrib%3Akanban%3Aboard')
   })
 
   it('uses AND matching across labels, context, descriptions, and raw keys', () => {
