@@ -16,5 +16,6 @@ export type {
   PluginRunActionResult,
   PluginSettingsPage,
   PluginSettingsSubpage,
+  SettingsSectionPage,
   PluginStorage
 } from '@/contrib/plugin'

@@ -12,6 +12,9 @@ import type { DesktopConfigSection, SettingsView } from './types'
 export type CredentialSettingsView = 'settings' | 'tools'
 
 export interface SettingsSearchTarget {
+  agent?: string
+  plugin?: string
+  ppage?: string
   subpage?: string
   field?: string
   key?: string
@@ -213,6 +216,18 @@ export function settingsSearchTargetQuery(target: SettingsSearchTarget): string 
 
   if (target.key) {
     params.set('key', target.key)
+  }
+
+  if (target.plugin) {
+    params.set('plugin', target.plugin)
+  }
+
+  if (target.ppage) {
+    params.set('ppage', target.ppage)
+  }
+
+  if (target.agent) {
+    params.set('agent', target.agent)
   }
 
   return params.toString()

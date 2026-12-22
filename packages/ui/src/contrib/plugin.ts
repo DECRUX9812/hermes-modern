@@ -32,8 +32,10 @@ import { type GatewayEventListener, onGatewayEvent } from './events'
 import { $pluginRecords } from './plugins-store'
 import { registry } from './registry'
 import { type PluginSettingsPage, settingsPageContribution } from './settings-pages'
+import { type SettingsSectionPage, settingsSectionContribution } from './settings-sections'
 
 export type { PluginSettingsPage, PluginSettingsSubpage } from './settings-pages'
+export type { SettingsSectionPage } from './settings-sections'
 import type { Contribution } from './types'
 
 export type { PluginRestOptions } from '@/hermes'
@@ -119,6 +121,12 @@ export interface PluginContext {
    *  Removed with the plugin on disable/unload. Feature-detect on older hosts:
    *  `ctx.registerSettingsPage?.(...)`. */
   registerSettingsPage: (page: PluginSettingsPage) => () => void
+  /** Add a first-class section to the Settings rail itself. Use this when the
+   *  plugin is configured like a workspace feature; use `registerSettingsPage`
+   *  for small plugin-owned preferences. Removed with the plugin on
+   *  disable/unload. Feature-detect on older hosts:
+   *  `ctx.registerSettingsSection?.(...)`. */
+  registerSettingsSection: (page: SettingsSectionPage) => () => void
   /** Register an arbitrary cleanup to run on unload/disable — for side effects
    *  that aren't contributions or sockets (store subscriptions, timers). Runs
    *  alongside every other disposer when the plugin deactivates. */
@@ -360,6 +368,7 @@ export function createPluginContext(pluginId: string, onDispose?: (dispose: () =
     register: c => track(registry.register(scope(c))),
     registerMany: cs => track(registry.registerMany(cs.map(scope))),
     registerSettingsPage: page => track(registry.register(scope(settingsPageContribution(page)))),
+    registerSettingsSection: page => track(registry.register(scope(settingsSectionContribution(page)))),
     onDispose: fn => void track(fn),
     onEvent: (type, listener) => track(onGatewayEvent(type, listener)),
     ...createPluginLifetime(track),

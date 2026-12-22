@@ -17,6 +17,7 @@ export type SettingsView =
   | 'sessions'
   | 'vault'
   | `config:${string}`
+  | `contrib:${string}`
 export type EnvPatch = Partial<Pick<EnvVarInfo, 'is_set' | 'redacted_value'>>
 
 export interface SettingsPageProps {
