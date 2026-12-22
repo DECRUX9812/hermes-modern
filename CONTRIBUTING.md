@@ -1,4 +1,4 @@
-# Contributing to Hermes Desktop Plus
+# Contributing to Hermes Modern
 
 Thanks for helping. This document is the working manual: how the repo is laid
 out, the one architectural rule we enforce in CI, how to get a real Hermes to
@@ -19,9 +19,8 @@ packages/hermes_plus/          Python sidecar + CLI (distribution name "hermes-p
     extras/                    bundled plugins and skills copied by `install`
     compat/matrix.json         the compatibility matrix (packaged, also published)
   tests/{unit,contract,integration}/
-packages/ui/                   React renderer synced from the fork (see below)
+packages/ui/                   canonical React renderer
 packages/shared/               shared TypeScript sources for the renderer
-scripts/sync-ui-from-fork.sh   one-shot UI import
 scripts/check-no-personal-data.sh
 install.sh                     the one-command installer
 docker/                        Dockerfile, compose.yaml, entrypoint.sh, README.md
@@ -158,23 +157,14 @@ Hermes. Tests use real SQLite files, real subprocesses and the real stock Hermes
 When Hermes is unavailable, `pytest.skip` with a reason. A test that cannot fail
 is worse than no test.
 
-## The UI, and the fork
+## The UI, and historical imports
 
-`packages/ui` is imported from the fork (`feat/hermes-next`) during the
-transition; after that, UI work happens here. To re-sync:
-
-```sh
-scripts/sync-ui-from-fork.sh ~/path/to/fork-src <ref>
-```
-
-The script archives the fork's `apps/desktop` and `apps/shared` sources into
-`packages/ui` and `packages/shared`, records the imported ref in
-`packages/ui/FORK_SOURCE`, then applies the local **overlay**:
-`packages/ui/overlay/` is copied over the freshly imported tree. Anything we need
-to change in imported files goes in the overlay, not in a direct edit, so a
-re-sync cannot silently discard it. The script finishes by running
-`scripts/check-no-personal-data.sh`, which fails if a fork fixture leaked a real
-name, hostname or home path.
+`packages/ui` is the canonical desktop renderer. It began as an import of the
+fork's `apps/desktop` tree, but the transitional re-sync/overlay machinery has
+been retired: edit `packages/ui/src` and `packages/shared/src` directly and
+keep their tests beside the behavior they cover. The parallel
+`backend/apps/desktop` tree is pinned backend input history, not a second UI
+implementation to patch or re-sync.
 
 ### Dev loop
 

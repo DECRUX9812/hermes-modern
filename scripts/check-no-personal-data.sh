@@ -8,7 +8,7 @@ set -euo pipefail
 #
 # The forbidden identifiers are machine- and owner-specific, so they are NOT
 # listed here: they live in a gitignored pattern file (one `REGEX[=>REPLACEMENT]`
-# per line, the same format scripts/sync-ui-from-fork.sh reads). The replacement
+# per line, the format formerly also read by the retired UI sync script). The replacement
 # is ignored here. Point HERMES_PPD_PATTERNS at a different file to override the
 # location. The generic lowercase-`/home/<user>` pattern is always enforced, so
 # the guard still does useful work when the pattern file is absent.
@@ -33,7 +33,7 @@ scan_rule() {
   shift
   local hits hit file rest lineno content residue
   hits=$(git ls-files -z \
-    | grep -zvE '^backend/|(^|/)\.oc/|(^|/)node_modules/|(^|/)dist-webapp/|(^|/)FORK_SOURCE$' \
+    | grep -zvE '^backend/|(^|/)\.oc/|(^|/)node_modules/|(^|/)dist-webapp/' \
     | xargs -0 -r grep -InH "$@" -e "$pattern" -- || true)
   while IFS= read -r hit; do
     [[ -z "$hit" ]] && continue
