@@ -180,6 +180,7 @@ def test_release_api_defaults_to_github(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.delenv(RELEASE_API_ENV, raising=False)
     monkeypatch.delenv(RELEASE_REPO_ENV, raising=False)
+    assert DEFAULT_GITHUB_REPO == "DECRUX9812/hermes-modern"
     assert release_repo() == DEFAULT_GITHUB_REPO
     assert release_api_url(DEFAULT_GITHUB_REPO) == (
         f"https://api.github.com/repos/{DEFAULT_GITHUB_REPO}/releases/latest"

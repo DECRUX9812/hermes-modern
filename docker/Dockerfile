@@ -1,7 +1,7 @@
 # Hermes Desktop Plus image: our sidecar on top of the official Hermes Agent image.
 #
 # Build from the repository root:
-#   docker build -f docker/Dockerfile --build-arg HERMES_TAG=v0.22.1 -t hermes-desktop-plus .
+#   docker build -f docker/Dockerfile --build-arg HERMES_TAG=v0.22.1 -t hermes-modern .
 
 # Stock Hermes Agent release the runtime is based on. This is upstream's own
 # release tag; its Docker image is published under the same name and the

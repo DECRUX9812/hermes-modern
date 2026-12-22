@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-DEFAULT_GITHUB_REPO = "DECRUX9812/hermes-desktop-plus"
+DEFAULT_GITHUB_REPO = "DECRUX9812/hermes-modern"
 DEFAULT_RELEASE_API = "https://api.github.com"
 
 # The release endpoint is GitHub's by default; a mirror or a test server can be
@@ -879,7 +879,7 @@ def _resolve_github_release_tag(repo: str, timeout: int = 5) -> str | None:
     """Resolve the latest release tag for a repo.
 
     Args:
-        repo: repo in owner/name format (e.g., DECRUX9812/hermes-desktop-plus).
+        repo: repo in owner/name format (e.g., DECRUX9812/hermes-modern).
         timeout: HTTP request timeout in seconds.
 
     Returns:
