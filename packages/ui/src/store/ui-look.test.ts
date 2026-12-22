@@ -1,7 +1,7 @@
 /**
- * The look is painted on <html> and persisted: Soft by default (nothing stored),
- * Classic only when the user chose it, and the interface mode rides along so the
- * Soft + Simple sizing rule in styles.css can key off one element.
+ * The look is painted on <html> and persisted: Classic by default (nothing
+ * stored), Soft only when the user chose it, and the interface mode rides along
+ * so the Soft + Simple sizing rule in styles.css can key off one element.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,25 +14,25 @@ describe('ui-look', () => {
     delete document.documentElement.dataset.interfaceMode
   })
 
-  it('defaults to Soft and paints it without storing anything', async () => {
+  it('defaults to Classic and paints it without storing anything', async () => {
     const { $uiLook } = await import('./ui-look')
 
-    expect($uiLook.get()).toBe('soft')
-    expect(document.documentElement.dataset.look).toBe('soft')
+    expect($uiLook.get()).toBe('classic')
+    expect(document.documentElement.dataset.look).toBe('classic')
     expect(window.localStorage.getItem('hermes.desktop.look.v1')).toBeNull()
   })
 
-  it('keeps Classic across a restart once chosen, and Soft clears the choice', async () => {
+  it('keeps Soft across a restart once chosen, and Classic clears the choice', async () => {
     const first = await import('./ui-look')
 
-    first.setUiLook('classic')
-    expect(document.documentElement.dataset.look).toBe('classic')
+    first.setUiLook('soft')
+    expect(document.documentElement.dataset.look).toBe('soft')
 
     vi.resetModules()
     const second = await import('./ui-look')
 
-    expect(second.$uiLook.get()).toBe('classic')
-    second.setUiLook('soft')
+    expect(second.$uiLook.get()).toBe('soft')
+    second.setUiLook('classic')
     expect(window.localStorage.getItem('hermes.desktop.look.v1')).toBeNull()
   })
 
@@ -46,11 +46,11 @@ describe('ui-look', () => {
     expect(document.documentElement.dataset.interfaceMode).toBe('advanced')
   })
 
-  it('treats anything but "classic" as Soft', async () => {
+  it('treats anything but "soft" as Classic', async () => {
     const { parseUiLook } = await import('./ui-look')
 
-    expect(parseUiLook('classic')).toBe('classic')
-    expect(parseUiLook('square')).toBe('soft')
-    expect(parseUiLook(null)).toBe('soft')
+    expect(parseUiLook('soft')).toBe('soft')
+    expect(parseUiLook('rounded')).toBe('classic')
+    expect(parseUiLook(null)).toBe('classic')
   })
 })

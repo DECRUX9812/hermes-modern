@@ -114,6 +114,64 @@ export const githubTheme: DesktopTheme = {
   }
 }
 
+/**
+ * Graphite — first-party neutral workspace chrome with a restrained teal accent.
+ * Unlike the marketplace forks this is product-authored: dense editor surfaces,
+ * low-chroma borders, and enough contrast for long desktop sessions.
+ */
+export const graphiteTheme: DesktopTheme = {
+  name: 'nous-graphite',
+  label: 'Graphite',
+  description: 'Neutral workspace chrome with a restrained teal accent',
+  ...THEME_PRESET_PALETTES['nous-graphite'],
+  typography: {
+    fontSans: `"Inter", ${SYSTEM_SANS}`,
+    fontMono: SYSTEM_MONO,
+    fontUrl:
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap'
+  },
+  terminal: {
+    foreground: '#24262b',
+    black: '#24262b',
+    red: '#c62828',
+    green: '#237a57',
+    yellow: '#8a5a00',
+    blue: '#2463a8',
+    magenta: '#7c3aed',
+    cyan: '#0f766e',
+    white: '#ececee',
+    brightBlack: '#6f727a',
+    brightRed: '#e53935',
+    brightGreen: '#2f9e6e',
+    brightYellow: '#b7791f',
+    brightBlue: '#3182ce',
+    brightMagenta: '#9f67ff',
+    brightCyan: '#14b8a6',
+    brightWhite: '#ffffff'
+  },
+  darkTerminal: {
+    foreground: '#ececf1',
+    cursor: '#5eead4',
+    selectionBackground: 'rgba(94, 234, 212, 0.22)',
+    black: '#3a3d44',
+    red: '#f97066',
+    green: '#4ade80',
+    yellow: '#facc15',
+    blue: '#60a5fa',
+    magenta: '#c084fc',
+    cyan: '#5eead4',
+    white: '#d8dae1',
+    brightBlack: '#767b86',
+    brightRed: '#fda29b',
+    brightGreen: '#86efac',
+    brightYellow: '#fde047',
+    brightBlue: '#93c5fd',
+    brightMagenta: '#d8b4fe',
+    brightCyan: '#99f6e4',
+    brightWhite: '#ffffff'
+  }
+}
+
 /** Catppuccin — Latte in light, Mocha in dark (Catppuccin.catppuccin-vsc). */
 
 /**
@@ -502,6 +560,7 @@ export const bopsTheme: DesktopTheme = {
 }
 
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
+  'nous-graphite': graphiteTheme,
   nous: nousTheme,
   github: githubTheme,
   catppuccin: catppuccinTheme,
@@ -520,7 +579,7 @@ export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
 export const BUILTIN_THEME_LIST = Object.values(BUILTIN_THEMES)
 
 /** Skin used when nothing is persisted or the persisted name is retired. */
-export const DEFAULT_SKIN_NAME = 'nous'
+export const DEFAULT_SKIN_NAME = 'nous-graphite'
 
 /** Names that no longer resolve to a skin of their own. A stored pick of one
  *  falls back to DEFAULT_SKIN_NAME, and a cached backend theme under one is

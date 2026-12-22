@@ -542,6 +542,12 @@ export function TreeGroup({
             title={t.zones.restore}
           >
             <div
+              aria-hidden="true"
+              className="grid h-8 shrink-0 place-items-center border-b border-(--ui-stroke-tertiary) text-(--ui-text-secondary)"
+            >
+              <Codicon name={railSide === 'right' ? 'chevron-left' : 'chevron-right'} size="0.8rem" />
+            </div>
+            <div
               className="flex min-h-0 flex-col overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
             >

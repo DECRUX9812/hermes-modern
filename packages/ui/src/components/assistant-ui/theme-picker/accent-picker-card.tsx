@@ -13,14 +13,14 @@ import { CARD_ACTION_CLASS } from '../setup-beat/card-type'
 import { useLookPreview } from './look-preview'
 
 export interface AccentPickerCardProps {
-  /** Answers with a swatch id, `custom:#rrggbb`, or null for the theme's own accent (Nous blue); true once sent. */
+  /** Answers with a swatch id, `custom:#rrggbb`, or null for the theme's own accent; true once sent. */
   onContinue: (accent: null | string) => boolean
 }
 
-/** The eight accent swatches plus a custom colour well; a click previews the accent, Continue answers with it. */
+/** The theme reset, eight accent swatches and a custom colour well; a click previews the accent, Continue answers with it. */
 export function AccentPickerCard({ onContinue }: AccentPickerCardProps) {
   const { t } = useI18n()
-  const { renderedMode } = useTheme()
+  const { renderedMode, theme } = useTheme()
   const [custom, setCustom] = useState<null | string>(null)
   const look = useLookPreview('accent', renderedMode === 'dark')
   const staged = look.staged
@@ -28,8 +28,14 @@ export function AccentPickerCard({ onContinue }: AccentPickerCardProps) {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2.5 p-1" role="group">
+        <AccentSwatch
+          active={staged?.value === null}
+          hex={theme.colors.primary}
+          name={t.assistant.themePicker.themeAccent}
+          onPick={() => look.stage(null)}
+        />
         {accentsFor(renderedMode === 'dark').map(swatch => {
-          const value = swatch.id === 'nous' ? null : swatch.id
+          const value = swatch.id
 
           return (
             <AccentSwatch

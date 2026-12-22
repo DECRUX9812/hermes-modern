@@ -2,8 +2,8 @@
  * The app's look — one presentation choice painted as root attributes that
  * styles.css keys its shape and label tokens off:
  *
- *   `data-look="soft"`     rounded, roomy, sentence-case labels (default)
- *   `data-look="classic"`  the original crisp, square, dense chrome
+ *   `data-look="classic"`  crisp, square, dense workspace chrome (default)
+ *   `data-look="soft"`     rounded, roomy, sentence-case labels
  *
  * plus `data-interface-mode="simple|advanced"`, so Simple can read a size up
  * without every component asking the mode store. Components never branch on
@@ -20,16 +20,16 @@ import { $interfaceMode } from './interface-mode'
 
 export type UiLook = 'classic' | 'soft'
 
-export const UI_LOOKS: readonly UiLook[] = ['soft', 'classic']
+export const UI_LOOKS: readonly UiLook[] = ['classic', 'soft']
 
 const KEY = 'hermes.desktop.look.v1'
 
-/** Soft is the default: a stored 'classic' is the only other value honored. */
+/** Classic is the default: a stored 'soft' is the only other value honored. */
 export function parseUiLook(raw: unknown): UiLook {
-  return raw === 'classic' ? 'classic' : 'soft'
+  return raw === 'soft' ? 'soft' : 'classic'
 }
 
-export const $uiLook = atom<UiLook>(typeof window === 'undefined' ? 'soft' : parseUiLook(storedString(KEY)))
+export const $uiLook = atom<UiLook>(typeof window === 'undefined' ? 'classic' : parseUiLook(storedString(KEY)))
 
 export function setUiLook(look: UiLook): void {
   $uiLook.set(parseUiLook(look))
@@ -38,7 +38,7 @@ export function setUiLook(look: UiLook): void {
 if (typeof window !== 'undefined') {
   $uiLook.subscribe(look => {
     document.documentElement.dataset.look = look
-    persistString(KEY, look === 'soft' ? null : look)
+    persistString(KEY, look === 'classic' ? null : look)
   })
 
   $interfaceMode.subscribe(mode => {

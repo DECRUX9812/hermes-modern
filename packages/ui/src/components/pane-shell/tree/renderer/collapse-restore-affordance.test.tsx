@@ -208,8 +208,9 @@ describe('a stacked tool zone collapsed in a row keeps a vertical restore rail',
 
   it('keeps both tab labels after minimize so either pane can be restored', () => {
     setTreeGroupMinimized('g-tools', true)
-    render(<LiveTreeGroup index={1} parentAxis="row" />)
+    const { container } = render(<LiveTreeGroup index={1} parentAxis="row" />)
 
+    expect(container.querySelector('.codicon-chevron-right')).toBeTruthy()
     expect(tabEl('terminal')).toBeTruthy()
     expect(tabEl('logs')).toBeTruthy()
     expect(tabEl('terminal')?.getAttribute('data-vertical')).toBe('true')
