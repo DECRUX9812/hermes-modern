@@ -8,7 +8,14 @@ import { isMissingRpcMethod } from '@/lib/gateway-rpc'
 import { requestGatewayForAgent } from '@/store/gateway'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
 import { ensureGatewayAgent, ensureGatewayProfile } from '@/store/profile'
-import { $currentCwd, $messages, $sessions, setFreshDraftReady, setSessionOwnerHint } from '@/store/session'
+import {
+  $currentCwd,
+  $messages,
+  $sessions,
+  sessionMatchesStoredId,
+  setFreshDraftReady,
+  setSessionOwnerHint
+} from '@/store/session'
 import { type SessionOwnerRoute, sessionOwnerRouteFromRow } from '@/store/session-request-router'
 import { holdSessionOwnerUntilForeground, openSessionTile, patchSessionTile } from '@/store/session-states'
 import { broadcastSessionsChanged } from '@/store/session-sync'
@@ -20,18 +27,15 @@ import { sessionContextDrift } from '../session-context-drift'
 import { branchCreateKey } from './branch-create-key'
 import type { CreateGuard } from './create-guard'
 import type { BranchLoadedSessionOptions, SessionActionHandles, SessionActionsOptions } from './options'
+import { selectBranchMessages, toBranchMessages, type BranchMessage } from './branch-messages'
+import { applyRuntimeInfo } from './runtime-info'
 import {
-  applyRuntimeInfo,
-  type BranchMessage,
   cachedSessionRow,
   patchSessionWorkspace,
   resolveSessionProfile,
   resolveStoredSession,
-  selectBranchMessages,
-  sessionMatchesStoredId,
-  toBranchMessages,
   upsertOptimisticSession
-} from './utils'
+} from './stored-session-resolution'
 
 export function useForkActions(
   {

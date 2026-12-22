@@ -10,7 +10,7 @@ import type { SessionTileWorkspaceScope, TileDock } from '@/store/session-states
 import type { ClientSessionState, SidebarNavItem } from '../../../types'
 
 import type { SessionCreateOverrides, SessionSeedMessage } from './create-overrides'
-import type { BranchMessage } from './utils'
+import type { BranchMessage } from './branch-messages'
 
 export interface SessionActionsOptions {
   activeSessionId: string | null

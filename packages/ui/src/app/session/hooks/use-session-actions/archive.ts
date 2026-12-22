@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n'
 import { $pinnedSessionIds } from '@/store/layout'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
 import { $profiles } from '@/store/profile'
-import { sessionPinId } from '@/store/session'
+import { sessionMatchesStoredId, sessionPinId } from '@/store/session'
 import {
   beginSessionMutation,
   endSessionMutation,
@@ -21,9 +21,8 @@ import {
   dropListedSession,
   findListedSession,
   resolveSessionProfile,
-  restoreListedSession,
-  sessionMatchesStoredId
-} from './utils'
+  restoreListedSession
+} from './stored-session-resolution'
 
 export function useArchiveActions(
   { runtimeIdByStoredSessionIdRef, selectedStoredSessionIdRef, sessionStateByRuntimeIdRef }: SessionActionsOptions,

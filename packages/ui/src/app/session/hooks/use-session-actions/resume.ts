@@ -50,6 +50,7 @@ import {
   setMessages,
   setResumeExhaustedSessionId,
   setResumeFailedSessionId,
+  sessionMatchesStoredId,
   setSelectedStoredSessionId,
   setSessionOwnerHint,
   setSessionStartedAt,
@@ -85,25 +86,19 @@ import {
   hasPersistedDisplayTranscriptProvenance,
   withoutTranscriptProvenance
 } from './transcript-provenance'
+import { applyRuntimeInfo, applyStoredSessionPreviewRuntimeInfo } from './runtime-info'
+import { goneSessionVerdict, isSessionGoneError, resolveResumedBusy } from './resume-verdicts'
+import { patchSessionWorkspace, resolveStoredSession, sessionShouldHaveTranscript } from './stored-session-resolution'
 import {
   appendLiveSessionProjection,
-  applyRuntimeInfo,
-  applyStoredSessionPreviewRuntimeInfo,
   chatMessageArraysEquivalent,
   dedupeInflightUserAgainstTranscript,
-  goneSessionVerdict,
-  isSessionGoneError,
   overlayConcurrentMessageChanges,
-  patchSessionWorkspace,
   preserveEquivalentTranscript,
   preserveLocalPendingTurnMessages,
   reconcileDurableHistory,
-  removeRepresentedLocalLiveProjection,
-  resolveResumedBusy,
-  resolveStoredSession,
-  sessionMatchesStoredId,
-  sessionShouldHaveTranscript
-} from './utils'
+  removeRepresentedLocalLiveProjection
+} from './transcript-reconciliation'
 
 // Reflect a stored row's persisted token counts into the live usage atom
 // (total is derived, so callers can't drift it out of sync with input/output).

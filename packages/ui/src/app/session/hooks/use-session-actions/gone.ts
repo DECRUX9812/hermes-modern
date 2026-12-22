@@ -14,6 +14,7 @@ import { $profiles } from '@/store/profile'
 import { clearAllPrompts } from '@/store/prompts'
 import {
   $messages,
+  sessionMatchesStoredId,
   sessionPinId,
   setActiveSessionId,
   setFreshDraftReady,
@@ -40,14 +41,13 @@ import type { ClientSessionState } from '../../../types'
 
 import type { SessionActionHandles, SessionActionsOptions } from './options'
 import { applyStoredUsage } from './resume'
+import { isSessionGoneError } from './resume-verdicts'
 import {
   dropListedSession,
   findListedSession,
-  isSessionGoneError,
   resolveSessionProfile,
-  restoreListedSession,
-  sessionMatchesStoredId
-} from './utils'
+  restoreListedSession
+} from './stored-session-resolution'
 
 export function useGoneActions(
   {

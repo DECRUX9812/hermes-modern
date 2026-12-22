@@ -5,7 +5,7 @@ import { parseErrorSurface } from '@/lib/error-surface'
 import type { SessionMessage, SessionResumeResult } from '@/types/hermes'
 
 import { mergeLiveAssistantRun } from './live-turn-remainder'
-import { finiteTurnStartedAt, reconcileDurableHistory } from './utils'
+import { finiteTurnStartedAt, reconcileDurableHistory } from './transcript-reconciliation'
 
 const rowId = (row: SessionMessage) => row.row_id ?? row.id
 const userText = (text: string) => textWithoutReferenceLines(text).trim()
