@@ -77,6 +77,10 @@ def test_cli_doctor_json(tmp_path: Path) -> None:
     # HERMES_PLUS_HERMES_BIN takes precedence over PATH resolution.
     env = os.environ.copy()
     env["HERMES_HOME"] = str(tmp_path / "hermes-home")
+    ui_dir = tmp_path / "external-ui"
+    ui_dir.mkdir()
+    (ui_dir / "index.html").write_text("<html>external</html>")
+    env["HERMES_PLUS_UI_DIR"] = str(ui_dir)
     env.pop("HERMES_PLUS_HERMES_BIN", None)
     stock = _stock_hermes()
     if stock:
@@ -95,6 +99,9 @@ def test_cli_doctor_json(tmp_path: Path) -> None:
     assert "ui_dist" in names
     assert "default_port" in names
     assert "free_disk" in names
+    ui_check = next(c for c in data if c["name"] == "ui_dist")
+    assert ui_check["status"] == "ok"
+    assert str(ui_dir) in ui_check["message"]
 
 
 def test_cli_update_check() -> None:

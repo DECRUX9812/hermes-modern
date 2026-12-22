@@ -55,13 +55,31 @@ cargo test --workspace --locked
 ```
 
 The payload builder is still Unix-oriented and currently lives at
-`shell/scripts/build-python-payload.sh`. It now discovers the monorepo inputs at
-`backend/` and `packages/hermes_plus/`; external checkouts can still be selected
-with `HERMES_PIN` and `HERMES_PLUS_SRC`.
+`shell/scripts/build-python-payload.sh`. It discovers the monorepo inputs at
+`backend/`, `packages/hermes_plus/`, and the canonical prebuilt renderer at
+`packages/ui/dist-webapp/`; external inputs can still be selected with
+`HERMES_PIN`, `HERMES_PLUS_SRC`, and `HERMES_UI_DIST`.
+
+After building the renderer, the Linux payload slice is:
+
+```sh
+npm ci
+npm --prefix packages/ui run build:webapp
+shell/scripts/build-python-payload.sh --slim
+shell/scripts/pack-payload.sh --level 3
+```
+
+The archive lands in `shell/src-tauri/payload/` and is intentionally ignored by
+git. The Shell workflow validates this path from a clean checkout and then uses
+the archive to compile the bundled Linux Tauri desktop app. `pack-payload.sh`
+requires a Python 3.14+ interpreter with `compression.zstd`; for local builds,
+put the payload interpreter's `bin/` directory on `PATH` before packing.
 
 ## Status
 
-This is the first consolidation snapshot. It intentionally preserves the three
-source trees as independently buildable components while shared automation is
-moved up to the repository root. The next engineering lane is reproducible
-payload/archive generation and end-to-end packaged validation.
+The canonical product lane is now monorepo-native:
+UI → Python payload → payload archive → Linux desktop bundle. The payload and
+archive portions have been proven locally; the Shell workflow is the clean-room
+gate for both them and the bundled Linux compile. Windows and macOS release
+bundles, updater signing/metadata, installer identity migration, and the
+remaining feature-parity extraction are still open product work.

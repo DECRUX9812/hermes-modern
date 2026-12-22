@@ -26,8 +26,11 @@ class UIBuildHook(BuildHookInterface):
             return
 
         # Editable installs serve the UI from the source tree / --ui-dir and CI
-        # python jobs have no UI, so skip bundling entirely.
+        # python jobs have no UI, so skip bundling entirely. Payload builds also
+        # carry the renderer outside the wheel and point the launcher at it.
         if version == "editable":
+            return
+        if os.environ.get("HERMES_PLUS_SKIP_UI_BUNDLE") == "1":
             return
 
         root = Path(self.root)

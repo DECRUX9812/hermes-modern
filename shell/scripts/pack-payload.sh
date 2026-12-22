@@ -25,6 +25,10 @@
 # zstd CLI; both the host and hermes-tauri-builder:26.04 have Python 3.14.
 set -euo pipefail
 
+# The Python used for compression may be the payload's own writable interpreter
+# during local validation. Never let its imports mutate the tree being packed.
+export PYTHONDONTWRITEBYTECODE=1
+
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 ARCHIVE_NAME="hermes-payload.tar.zst"
 MANIFEST_NAME="payload-manifest.json"
